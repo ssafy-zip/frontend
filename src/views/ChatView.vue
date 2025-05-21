@@ -39,7 +39,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, getCurrentInstance, nextTick, watch } from 'vue'
+import { ref, onMounted, getCurrentInstance, nextTick, watch, computed } from 'vue'
 import axios from 'axios'
 import MarkdownIt from 'markdown-it'
 
@@ -58,42 +58,42 @@ const today = new Date().toLocaleDateString('ko-KR', {
   day: 'numeric',
 })
 
-// HH:mm 포맷
-function formatTime(ts) {
-  return new Date(ts).toLocaleTimeString('ko-KR', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+// 로그인 상태 확인
+const isLoggedIn = computed(() => !!proxy.$auth?.token)
 
-// savedUserId helper
+// savedUserId helper — 없으면 빈 문자열 반환
 function getUserId() {
-  return localStorage.getItem('savedUserId') || null
+  return localStorage.getItem('savedUserId') || ''
 }
 
-// 메시지 변경 시 항상 맨 아래로 스크롤
+// 스크롤 위치 조정
 async function scrollToBottom() {
   await nextTick()
   const el = messagesContainer.value
-  if (el) {
-    el.scrollTop = el.scrollHeight
-  }
+  if (el) el.scrollTop = el.scrollHeight
 }
+watch(messages, scrollToBottom)
 
-watch(messages, () => {
-  scrollToBottom()
+// 로그인 상태 바뀔 때마다 세션 초기화
+watch(isLoggedIn, () => {
+  messages.value = []
+  loadHistory()
 })
 
-// 마크다운→HTML 변환 헬퍼
+// 마크다운→HTML
 function renderMarkdown(text) {
   return md.render(text || '')
 }
 
+// 대화 기록 로드
 async function loadHistory() {
   try {
     const token = proxy.$auth?.token
     const headers = token ? { Authorization: `Bearer ${token}` } : {}
     const userId = getUserId()
+
+    console.log(token)
+    console.log(userId)
     const res = await axios.get('/api/chat/history', {
       headers,
       params: { userId },
@@ -110,20 +110,16 @@ async function loadHistory() {
   }
 }
 
+// 메시지 전송
 async function sendMessage() {
   const content = newMessage.value.trim()
   if (!content) return
 
-  // 1. 사용자 메시지 추가
-  messages.value.push({
-    role: 'user',
-    content,
-    timestamp: Date.now(),
-    loading: false,
-  })
+  // 사용자 메시지 표시
+  messages.value.push({ role: 'user', content, timestamp: Date.now(), loading: false })
   newMessage.value = ''
 
-  // 2. 로딩 인디케이터 추가
+  // 로딩 표시
   messages.value.push({
     role: 'assistant',
     content: '답변 중…',
@@ -136,11 +132,17 @@ async function sendMessage() {
     const token = proxy.$auth?.token
     const headers = token ? { Authorization: `Bearer ${token}` } : {}
     const userId = getUserId()
-    const payload = { userInput: content, userId }
 
-    const res = await axios.post('/api/chat', payload, { headers })
+    console.log(userId)
 
-    // 3. 로딩 메시지 대체
+    // userId는 쿼리 파라미터로 전달
+    const res = await axios.post(
+      '/api/chat',
+      { userInput: content },
+      { headers, params: { userId } },
+    )
+
+    // 로딩 메시지 교체
     const idx = messages.value.findIndex((m) => m.loading)
     if (idx !== -1) {
       messages.value.splice(idx, 1, {
@@ -166,9 +168,8 @@ async function sendMessage() {
   }
 }
 
-onMounted(() => {
-  loadHistory().then(scrollToBottom)
-})
+// 컴포넌트 마운트 시 기록 불러오기
+onMounted(loadHistory)
 </script>
 
 <style scoped>
