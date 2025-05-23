@@ -273,11 +273,23 @@ async function moveToCurrentLocation() {
   }
 }
 
+// 마커 제어
+const markers = []
+
+function clearMarkers() {
+  for (const marker of markers) {
+    marker.setMap(null)
+  }
+  markers.length = 0 // 배열 비우기
+}
+
 // 아파트 검색
 const aptNm = ref('')
 const apartments = ref([])
 async function searchApt() {
   try {
+    // clearMarkers()
+
     const { data } = await axios.get('/api/apartments/apt', {
       params: {
         aptNm: aptNm.value,
@@ -285,7 +297,21 @@ async function searchApt() {
       },
     })
     apartments.value = data
-    console.log(apartments.value)
+
+    for (const apartment of apartments.value) {
+      try {
+        const { data: lwdCd } = await axios.get(`/api/lwdCd/${apartment.sggCd + apartment.umdCd}`)
+        const address =
+          lwdCd.sidoName + ' ' + lwdCd.sggName + ' ' + lwdCd.umdName + apartment.deals[0].jibun
+        console.log(address)
+        console.log(await kakaoUtil.addressToPosition(address))
+        const pos = await kakaoUtil.addressToPosition(address)
+        const loc = new window.kakao.maps.LatLng(pos.latitude, pos.longitude)
+        markers.push(new window.kakao.maps.Marker({ position: loc, map: map.value }))
+      } catch (error) {
+        console.error('지역 코드 정보를 가져오는 중 오류 발생:', error)
+      }
+    }
   } catch {
     console.error('아파트 검색 실패')
   }
@@ -311,8 +337,7 @@ onMounted(async () => {
   map.value = new window.kakao.maps.Map(mapContainer.value, options)
   map.value.addControl(new window.kakao.maps.ZoomControl(), window.kakao.maps.ControlPosition.RIGHT)
 
-  // new window.kakao.maps.Marker({ position: options.center, map: map.value })
-  // map.value.addControl(new window.kakao.maps.ZoomControl(), window.kakao.maps.ControlPosition.RIGHT)
+  // markers.push(new window.kakao.maps.Marker({ position: options.center, map: map.value }))
 
   await setBjdFilterToMapCenter()
 })
