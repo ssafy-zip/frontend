@@ -215,8 +215,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-// import axios from 'axios'
-import baseURL from '@/baseURL'
+import axios from 'axios'
 
 // 관심 모드 상태 추가
 const isInterestMode = ref(false)
@@ -342,13 +341,13 @@ async function searchByKeyword() {
 
     if (aptNm.value.trim()) {
       // 아파트 이름으로 검색
-      const response = await baseURL.get('/api/apartments/apt', {
+      const response = await axios.get('/api/apartments/apt', {
         params: { aptNm: aptNm.value },
       })
       data = response.data
     } else if (selectedUmd.value) {
       // 지역으로 검색
-      const response = await baseURL.get('/api/apartments/region', {
+      const response = await axios.get('/api/apartments/region', {
         params: { lwdCd: selectedUmd.value },
       })
       data = response.data
@@ -421,7 +420,7 @@ async function searchByRegion() {
 
   isLoading.value = true
   try {
-    const { data } = await baseURL.get('/api/apartments/region', {
+    const { data } = await axios.get('/api/apartments/region', {
       params: { lwdCd: selectedUmd.value },
     })
     apartments.value = data
@@ -470,7 +469,7 @@ function setBjdFilterToMapCenter() {
 // 시/도 목록 로드
 async function updateSidoList() {
   try {
-    const { data } = await baseURL.get('/api/lwdCd/sido')
+    const { data } = await axios.get('/api/lwdCd/sido')
     sidoList.value = data
   } catch (error) {
     console.error('시/도 목록 로드 실패:', error)
@@ -485,7 +484,7 @@ async function updateSggList() {
   }
 
   try {
-    const { data } = await baseURL.get(`/api/lwdCd/sgg/${selectedSido.value}`)
+    const { data } = await axios.get(`/api/lwdCd/sgg/${selectedSido.value}`)
     sggList.value = data
     selectedSgg.value = ''
     selectedUmd.value = ''
@@ -503,7 +502,7 @@ async function updateUmdList() {
   }
 
   try {
-    const { data } = await baseURL.get(`/api/lwdCd/umd/${selectedSgg.value}`)
+    const { data } = await axios.get(`/api/lwdCd/umd/${selectedSgg.value}`)
     umdList.value = data
     selectedUmd.value = ''
   } catch (error) {
@@ -523,12 +522,12 @@ async function loadInterestApartments() {
   try {
     // 선택된 지역 코드가 있으면 사용, 없으면 null로 전달
     const params = {}
+    if (aptNm.value.trim()) params.aptName = aptNm.value.trim()
     if (selectedSido.value) params.si = selectedSido.value
     if (selectedSgg.value) params.gun = selectedSgg.value.slice(2, 5) // 5자리 코드에서 뒤 3자리
     if (selectedUmd.value) params.gu = selectedUmd.value.slice(5) // 8자리 코드에서 뒤 3자리
 
-    console.log(params)
-    const { data } = await baseURL.get('/api/interestHouse/interestHouses', {
+    const { data } = await axios.get('/api/interestHouse/interestHouses', {
       params,
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -568,7 +567,7 @@ async function checkIsInterestRegion() {
   }
 
   try {
-    const { data } = await baseURL.get('/api/interestRegion/isInterestRegion', {
+    const { data } = await axios.get('/api/interestRegion/isInterestRegion', {
       params: { lwdCd: selectedUmd.value },
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -591,13 +590,13 @@ async function toggleStar() {
 
   try {
     if (isStarred.value) {
-      await baseURL.delete('/api/interestRegion', {
+      await axios.delete('/api/interestRegion', {
         params: { lwdCd: selectedUmd.value },
         headers: { Authorization: `Bearer ${token}` },
       })
       isStarred.value = false
     } else {
-      await baseURL.post(
+      await axios.post(
         '/api/interestRegion',
         { lwdCd: selectedUmd.value },
         { headers: { Authorization: `Bearer ${token}` } },
@@ -620,7 +619,7 @@ async function checkIsAptFavorite(aptSeq) {
   if (!token) return false
 
   try {
-    const { data } = await baseURL.get('/api/interestHouse/isInterestHouses', {
+    const { data } = await axios.get('/api/interestHouse/isInterestHouses', {
       params: { aptSeq },
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -645,7 +644,7 @@ async function toggleAptFavorite(apt) {
   try {
     if (isFavorite) {
       // 관심 아파트 해제
-      await baseURL.delete('/api/interestHouse', {
+      await axios.delete('/api/interestHouse', {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
@@ -655,7 +654,7 @@ async function toggleAptFavorite(apt) {
       favoriteApts.value.delete(aptSeq)
     } else {
       // 관심 아파트 등록
-      await baseURL.post(
+      await axios.post(
         '/api/interestHouse',
         { aptSeq },
         { headers: { Authorization: `Bearer ${token}` } },
