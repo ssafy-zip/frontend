@@ -108,6 +108,23 @@
               </button>
             </div>
           </div>
+          <!-- 검색 버튼 추가 -->
+          <div class="house-map__search-actions">
+            <button
+              v-if="!isInterestMode"
+              class="house-map__search-action-btn"
+              @click="searchByKeyword"
+            >
+              <i class="fas fa-search"></i> 매물 검색
+            </button>
+            <button
+              v-if="isInterestMode"
+              class="house-map__search-action-btn interest-btn"
+              @click="loadInterestApartments"
+            >
+              <i class="fas fa-heart"></i> 관심 아파트 검색
+            </button>
+          </div>
         </article>
       </section>
 
@@ -198,7 +215,8 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import axios from 'axios'
+// import axios from 'axios'
+import baseURL from '@/baseURL'
 
 // 관심 모드 상태 추가
 const isInterestMode = ref(false)
@@ -301,22 +319,44 @@ function highlightMarker(aptSeq) {
 function toggleInterestMode() {
   isInterestMode.value = true
   showSearchSidebar.value = true
+
+  // 주소 선택 초기화
+  selectedSido.value = ''
+  selectedSgg.value = ''
+  selectedUmd.value = ''
+  sggList.value = []
+  umdList.value = []
+
   loadInterestApartments()
 }
 
 // 일반 검색 모드로 전환하는 함수 추가
 // 사용되지 않는 toggleNormalMode 함수를 제거하고, 대신 searchByKeyword 함수에 모드 전환 로직 추가
 async function searchByKeyword() {
-  if (!aptNm.value.trim()) return
-
   // 검색 시 일반 모드로 전환
   isInterestMode.value = false
 
   isLoading.value = true
   try {
-    const { data } = await axios.get('/api/apartments/apt', {
-      params: { aptNm: aptNm.value },
-    })
+    let data = []
+
+    if (aptNm.value.trim()) {
+      // 아파트 이름으로 검색
+      const response = await baseURL.get('/api/apartments/apt', {
+        params: { aptNm: aptNm.value },
+      })
+      data = response.data
+    } else if (selectedUmd.value) {
+      // 지역으로 검색
+      const response = await baseURL.get('/api/apartments/region', {
+        params: { lwdCd: selectedUmd.value },
+      })
+      data = response.data
+    } else {
+      // 검색 조건이 없으면 빈 배열
+      data = []
+    }
+
     apartments.value = data
     clearMarkers()
     addApartmentMarkers(data)
@@ -381,7 +421,7 @@ async function searchByRegion() {
 
   isLoading.value = true
   try {
-    const { data } = await axios.get('/api/apartments/region', {
+    const { data } = await baseURL.get('/api/apartments/region', {
       params: { lwdCd: selectedUmd.value },
     })
     apartments.value = data
@@ -430,7 +470,7 @@ function setBjdFilterToMapCenter() {
 // 시/도 목록 로드
 async function updateSidoList() {
   try {
-    const { data } = await axios.get('/api/lwdCd/sido')
+    const { data } = await baseURL.get('/api/lwdCd/sido')
     sidoList.value = data
   } catch (error) {
     console.error('시/도 목록 로드 실패:', error)
@@ -445,7 +485,7 @@ async function updateSggList() {
   }
 
   try {
-    const { data } = await axios.get(`/api/lwdCd/sgg/${selectedSido.value}`)
+    const { data } = await baseURL.get(`/api/lwdCd/sgg/${selectedSido.value}`)
     sggList.value = data
     selectedSgg.value = ''
     selectedUmd.value = ''
@@ -463,7 +503,7 @@ async function updateUmdList() {
   }
 
   try {
-    const { data } = await axios.get(`/api/lwdCd/umd/${selectedSgg.value}`)
+    const { data } = await baseURL.get(`/api/lwdCd/umd/${selectedSgg.value}`)
     umdList.value = data
     selectedUmd.value = ''
   } catch (error) {
@@ -487,7 +527,8 @@ async function loadInterestApartments() {
     if (selectedSgg.value) params.gun = selectedSgg.value.slice(2, 5) // 5자리 코드에서 뒤 3자리
     if (selectedUmd.value) params.gu = selectedUmd.value.slice(5) // 8자리 코드에서 뒤 3자리
 
-    const { data } = await axios.get('/api/interestHouse/interestHouses', {
+    console.log(params)
+    const { data } = await baseURL.get('/api/interestHouse/interestHouses', {
       params,
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -527,7 +568,7 @@ async function checkIsInterestRegion() {
   }
 
   try {
-    const { data } = await axios.get('/api/interestRegion/isInterestRegion', {
+    const { data } = await baseURL.get('/api/interestRegion/isInterestRegion', {
       params: { lwdCd: selectedUmd.value },
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -550,13 +591,13 @@ async function toggleStar() {
 
   try {
     if (isStarred.value) {
-      await axios.delete('/api/interestRegion', {
+      await baseURL.delete('/api/interestRegion', {
         params: { lwdCd: selectedUmd.value },
         headers: { Authorization: `Bearer ${token}` },
       })
       isStarred.value = false
     } else {
-      await axios.post(
+      await baseURL.post(
         '/api/interestRegion',
         { lwdCd: selectedUmd.value },
         { headers: { Authorization: `Bearer ${token}` } },
@@ -579,7 +620,7 @@ async function checkIsAptFavorite(aptSeq) {
   if (!token) return false
 
   try {
-    const { data } = await axios.get('/api/interestHouse/isInterestHouses', {
+    const { data } = await baseURL.get('/api/interestHouse/isInterestHouses', {
       params: { aptSeq },
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -604,7 +645,7 @@ async function toggleAptFavorite(apt) {
   try {
     if (isFavorite) {
       // 관심 아파트 해제
-      await axios.delete('/api/interestHouse', {
+      await baseURL.delete('/api/interestHouse', {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
@@ -614,7 +655,7 @@ async function toggleAptFavorite(apt) {
       favoriteApts.value.delete(aptSeq)
     } else {
       // 관심 아파트 등록
-      await axios.post(
+      await baseURL.post(
         '/api/interestHouse',
         { aptSeq },
         { headers: { Authorization: `Bearer ${token}` } },
@@ -1178,5 +1219,38 @@ onUnmounted(() => {
   align-items: center;
   height: 100%;
   color: #666;
+}
+
+.house-map__search-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.house-map__search-action-btn {
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.house-map__search-action-btn:hover {
+  background-color: #1d4ed8;
+}
+
+.house-map__search-action-btn.interest-btn {
+  background-color: #dc2626;
+}
+
+.house-map__search-action-btn.interest-btn:hover {
+  background-color: #b91c1c;
 }
 </style>
