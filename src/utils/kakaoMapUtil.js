@@ -1,0 +1,65 @@
+/* kakaoMapUtil.js */
+
+export const DEFAULT_DISPLAY_LEVEL = 5
+
+/* 카카오 지도 로드 */
+export const loadKakaoMapScript = async () => {
+  if (window.kakao) return
+  return new Promise((resolve) => {
+    const script = document.createElement('script')
+    script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${import.meta.env.VITE_KAKAO_JS_KEY}&autoload=false&libraries=services`
+    script.async = true
+    script.onload = () => window.kakao.maps.load(resolve)
+    document.head.appendChild(script)
+  })
+}
+
+/* 기기의 현재 위치를 반환 */
+export const getCurrentDevicePosition = async () => {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('Geolocation API를 지원하지 않습니다.'))
+      return
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords
+        resolve({ latitude, longitude })
+      },
+      (error) => reject(new Error(`위치 정보 가져오기 실패: ${error.message}`)),
+    )
+  })
+}
+
+/* 위경도로부터 주소 조회 */
+export const coordToRegionCode = async (lat, lng) => {
+  return new Promise((resolve, reject) => {
+    const geocoder = new window.kakao.maps.services.Geocoder()
+    geocoder.coord2RegionCode(lng, lat, (result, status) => {
+      if (status === window.kakao.maps.services.Status.OK) {
+        const region = result.find((r) => r.region_type === 'B')
+        if (region) resolve(region)
+        else reject(new Error('법정동 주소를 찾을 수 없습니다.'))
+      } else {
+        reject(new Error('좌표로부터 주소 조회 실패'))
+      }
+    })
+  })
+}
+/* 주소로부터 위경도 조회 */
+export const addressToPosition = async (address) => {
+  return new Promise((resolve, reject) => {
+    const geocoder = new window.kakao.maps.services.Geocoder()
+    geocoder.addressSearch(address, (result, status) => {
+      if (status === window.kakao.maps.services.Status.OK) {
+        resolve({
+          latitude: parseFloat(result[0].y),
+          longitude: parseFloat(result[0].x),
+        })
+      } else {
+        reject(new Error('주소를 좌표로 변환할 수 없습니다.'))
+      }
+    })
+  })
+}
