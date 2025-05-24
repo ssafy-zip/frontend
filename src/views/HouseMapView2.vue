@@ -59,28 +59,20 @@
               <i class="fas fa-crosshairs"></i>
             </button>
             <div class="house-map__search-filter-wrapper">
-              <select
-                class="house-map__search-selectBox"
-                v-model="selectedSido"
-                @change="updateSggList"
-              >
+              <select class="house-map__search-selectBox" v-model="selectedSido">
                 <option value="" disabled>시/도</option>
                 <option value="x">선택해제</option>
-                <option v-for="s in sidoList" :key="s.code" :value="s.code.slice(0, 2)">
-                  {{ s.sidoName }}
+                <option v-for="s in sidoList" :key="s.code" :value="s.code">
+                  {{ s.name }}
                 </option>
               </select>
               <i class="fas fa-chevron-right"></i>
 
-              <select
-                class="house-map__search-selectBox"
-                v-model="selectedSgg"
-                @change="updateUmdList"
-              >
+              <select class="house-map__search-selectBox" v-model="selectedSgg">
                 <option value="" disabled>시/군/구</option>
                 <option value="x">선택해제</option>
-                <option v-for="g in sggList" :key="g.code" :value="g.code.slice(0, 5)">
-                  {{ g.sggName }}
+                <option v-for="g in sggList" :key="g.code" :value="g.code">
+                  {{ g.name }}
                 </option>
               </select>
               <i class="fas fa-chevron-right"></i>
@@ -88,7 +80,7 @@
               <select class="house-map__search-selectBox" v-model="selectedUmd">
                 <option value="" disabled>읍/면/동</option>
                 <option value="x">선택해제</option>
-                <option v-for="u in umdList" :key="u.code" :value="u.code">{{ u.umdName }}</option>
+                <option v-for="u in umdList" :key="u.code" :value="u.code">{{ u.name }}</option>
               </select>
 
               <!-- 관심지역 토글 버튼 -->
@@ -152,12 +144,15 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import axios from 'axios'
 
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
 if (token) axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
+
+// 관심지역 상태
+const isStarred = ref(false)
 
 // 법정동 목록 상태
 const sidoList = ref([])
@@ -167,36 +162,84 @@ const selectedSido = ref('')
 const selectedSgg = ref('')
 const selectedUmd = ref('')
 
-// 관심지역 상태
-const isStarred = ref(false)
-
 // 법정동 목록 조회
 async function updateSidoList() {
-  const { data } = await axios.get('/api/lwdCd/sido')
-  sidoList.value = data
+  // console.log(1)
   selectedSido.value = ''
-  selectedSgg.value = ''
-  selectedUmd.value = ''
-}
-async function updateSggList() {
-  if (selectedSido.value === 'x') selectedSido.value = ''
-  if (!selectedSido.value) sggList.value = []
-  else {
-    const { data } = await axios.get(`/api/lwdCd/sgg/${selectedSido.value}`)
-    sggList.value = data
-  }
-  selectedSgg.value = ''
-  selectedUmd.value = ''
-}
-async function updateUmdList() {
-  if (selectedSgg.value === 'x') selectedSgg.value = ''
+  sidoList.value = []
 
-  if (!selectedSgg.value) umdList.value = []
-  else {
-    const { data } = await axios.get(`/api/lwdCd/umd/${selectedSgg.value}`)
-    umdList.value = data
+  try {
+    const { data } = await axios.get('/api/lwdCd/sido/simple')
+    sidoList.value = data
+  } catch (error) {
+    console.error('시도 목록 조회 실패:', error)
   }
+}
+
+// 시군구 목록 조회
+async function updateSggList() {
+  // console.log(2)
+  selectedSgg.value = ''
+  sggList.value = []
+
+  if (!selectedSido.value) return
+
+  try {
+    const { data } = await axios.get(`/api/lwdCd/sgg/${selectedSido.value}/simple`)
+    sggList.value = data
+  } catch (error) {
+    console.error('시군구 목록 조회 실패:', error)
+  }
+}
+
+// 읍면동 목록 조회
+async function updateUmdList() {
+  // console.log(3)
   selectedUmd.value = ''
+  umdList.value = []
+
+  if (!selectedSgg.value) return
+
+  try {
+    const { data } = await axios.get(`/api/lwdCd/umd/${selectedSgg.value}/simple`)
+    umdList.value = data
+  } catch (error) {
+    console.error('읍면동 목록 조회 실패:', error)
+  }
+}
+
+// 시도 선택 감시
+watch(selectedSido, async (newSido) => {
+  const isValid = sidoList.value.some((v) => v.code.slice(0, 2) === newSido)
+  if (!isValid) {
+    selectedSido.value = ''
+  }
+  await updateSggList()
+})
+
+// 시군구 선택 감시
+watch(selectedSgg, async (newSgg) => {
+  const isValid = sggList.value.some((v) => v.code.slice(0, 5) === newSgg)
+  if (!isValid) {
+    selectedSgg.value = ''
+  }
+  await updateUmdList()
+})
+
+// 읍면동 선택 감시
+watch(selectedUmd, (newUmd) => {
+  const isValid = umdList.value.some((v) => v.code.slice(0, 8) === newUmd)
+  if (!isValid) {
+    selectedUmd.value = ''
+  }
+})
+
+const selectLocation = async (code) => {
+  selectedSido.value = code.slice(0, 2)
+  await updateSggList()
+  selectedSgg.value = code.slice(0, 5)
+  await updateUmdList()
+  selectedUmd.value = code.slice(0, 8)
 }
 
 // 선택된 읍/면/동 변경 시 등록 여부 조회
@@ -209,7 +252,7 @@ watch(
     }
     try {
       const { data } = await axios.get('/api/interestRegion/isInterestRegion', {
-        params: { lwdCd: newCode },
+        params: { lwdCd: newCode + '00' },
       })
       const clean = String(data).trim().replace(/^"|"$/g, '')
       isStarred.value = clean.toLowerCase() === 'true'
@@ -226,10 +269,10 @@ async function toggleFavoriteRegion() {
   if (!selectedUmd.value) return
   try {
     if (isStarred.value) {
-      await axios.delete('/api/interestRegion', { params: { lwdCd: selectedUmd.value } })
+      await axios.delete('/api/interestRegion', { params: { lwdCd: selectedUmd.value + '00' } })
       isStarred.value = false
     } else {
-      await axios.post('/api/interestRegion', { lwdCd: selectedUmd.value })
+      await axios.post('/api/interestRegion', { lwdCd: selectedUmd.value + '00' })
       isStarred.value = true
     }
   } catch {
@@ -252,17 +295,13 @@ async function setBjdFilterToMapCenter() {
 
 async function setBjdFilter(latitude, longitude) {
   const region = await kakaoUtil.coordToRegionCode(latitude, longitude)
-  selectedSido.value = region.code.slice(0, 2)
-  await updateSggList()
-  selectedSgg.value = region.code.slice(0, 5)
-  await updateUmdList()
-  selectedUmd.value = region.code
+  await selectLocation(region.code)
 }
 
 async function moveToCurrentLocation() {
   try {
     const { latitude, longitude } = await kakaoUtil.getCurrentDevicePosition()
-    await setBjdFilter(latitude, longitude)
+    // await setBjdFilter(latitude, longitude)
     if (map.value) {
       map.value.setLevel(kakaoUtil.DEFAULT_DISPLAY_LEVEL)
       const loc = new window.kakao.maps.LatLng(latitude, longitude)
@@ -293,7 +332,7 @@ async function searchApt() {
     const { data } = await axios.get('/api/apartments/apt', {
       params: {
         aptNm: aptNm.value,
-        code: selectedUmd.value,
+        code: selectedUmd.value + '00',
       },
     })
     apartments.value = data
@@ -339,7 +378,7 @@ onMounted(async () => {
 
   // markers.push(new window.kakao.maps.Marker({ position: options.center, map: map.value }))
 
-  await setBjdFilterToMapCenter()
+  // await setBjdFilterToMapCenter()
 })
 </script>
 
