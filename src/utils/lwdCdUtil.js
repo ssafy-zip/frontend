@@ -1,4 +1,5 @@
-// composables/useLwdCd.js
+/* lwdCdUtil.js */
+
 import { ref, watch } from 'vue'
 import axios from 'axios'
 

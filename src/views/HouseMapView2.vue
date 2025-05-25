@@ -147,6 +147,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import axios from 'axios'
 import { useLwdCd } from '@/utils/lwdCdUtil'
+import { useKakaoMap } from '@/utils/kakaoMapUtil.js'
 
 const {
   updateSidoList,
@@ -158,6 +159,14 @@ const {
   selectedUmd,
   selectLocation,
 } = useLwdCd()
+
+const {
+  DEFAULT_DISPLAY_LEVEL,
+  loadKakaoMapScript,
+  getCurrentDevicePosition,
+  coordToRegionCode,
+  addressToPosition,
+} = useKakaoMap()
 
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
@@ -207,8 +216,6 @@ async function toggleFavoriteRegion() {
 }
 
 // 카카오맵 초기화
-import * as kakaoUtil from '@/utils/kakaoMapUtil.js'
-
 const mapContainer = ref(null)
 const map = ref(null)
 const isMapLoaded = computed(() => !!map.value)
@@ -220,16 +227,15 @@ async function setBjdFilterToMapCenter() {
 }
 
 async function setBjdFilter(latitude, longitude) {
-  const region = await kakaoUtil.coordToRegionCode(latitude, longitude)
+  const region = await coordToRegionCode(latitude, longitude)
   await selectLocation(region.code)
 }
 
 async function moveToCurrentLocation() {
   try {
-    const { latitude, longitude } = await kakaoUtil.getCurrentDevicePosition()
-    // await setBjdFilter(latitude, longitude)
+    const { latitude, longitude } = await getCurrentDevicePosition()
     if (map.value) {
-      map.value.setLevel(kakaoUtil.DEFAULT_DISPLAY_LEVEL)
+      map.value.setLevel(DEFAULT_DISPLAY_LEVEL)
       const loc = new window.kakao.maps.LatLng(latitude, longitude)
       map.value.panTo(loc)
     }
@@ -269,8 +275,8 @@ async function searchApt() {
         const address =
           lwdCd.sidoName + ' ' + lwdCd.sggName + ' ' + lwdCd.umdName + apartment.deals[0].jibun
         console.log(address)
-        console.log(await kakaoUtil.addressToPosition(address))
-        const pos = await kakaoUtil.addressToPosition(address)
+        console.log(await addressToPosition(address))
+        const pos = await addressToPosition(address)
         const loc = new window.kakao.maps.LatLng(pos.latitude, pos.longitude)
         markers.push(new window.kakao.maps.Marker({ position: loc, map: map.value }))
       } catch (error) {
@@ -290,19 +296,17 @@ function toggleSidebar() {
 
 onMounted(async () => {
   await updateSidoList()
-  await kakaoUtil.loadKakaoMapScript()
+  await loadKakaoMapScript()
 
   const options = {}
-  options.level = kakaoUtil.DEFAULT_DISPLAY_LEVEL
-  const pos = await kakaoUtil.getCurrentDevicePosition().catch(() => ({
+  options.level = DEFAULT_DISPLAY_LEVEL
+  const pos = await getCurrentDevicePosition().catch(() => ({
     latitude: 37.5665,
     longitude: 126.978,
   }))
   options.center = new window.kakao.maps.LatLng(pos.latitude, pos.longitude)
   map.value = new window.kakao.maps.Map(mapContainer.value, options)
   map.value.addControl(new window.kakao.maps.ZoomControl(), window.kakao.maps.ControlPosition.RIGHT)
-
-  // markers.push(new window.kakao.maps.Marker({ position: options.center, map: map.value }))
 
   await setBjdFilterToMapCenter()
 })

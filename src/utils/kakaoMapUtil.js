@@ -1,21 +1,29 @@
 /* kakaoMapUtil.js */
 
-export const DEFAULT_DISPLAY_LEVEL = 5
+const DEFAULT_DISPLAY_LEVEL = 5
+let kakaoScriptPromise = null
 
-/* 카카오 지도 로드 */
-export const loadKakaoMapScript = async () => {
+/* 스크립트 로드 */
+const loadKakaoMapScript = async () => {
   if (window.kakao) return
-  return new Promise((resolve) => {
-    const script = document.createElement('script')
-    script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${import.meta.env.VITE_KAKAO_JS_KEY}&autoload=false&libraries=services`
-    script.async = true
-    script.onload = () => window.kakao.maps.load(resolve)
-    document.head.appendChild(script)
-  })
+  if (!kakaoScriptPromise) {
+    kakaoScriptPromise = new Promise((resolve) => {
+      const script = document.createElement('script')
+      script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${import.meta.env.VITE_KAKAO_JS_KEY}&autoload=false&libraries=services`
+      script.async = true
+      script.onload = () => window.kakao.maps.load(resolve)
+      document.head.appendChild(script)
+    })
+  }
+  return kakaoScriptPromise
+}
+/* 스크립트 리셋 */
+const resetKakaoMapScript = () => {
+  kakaoScriptPromise = null
 }
 
 /* 기기의 현재 위치를 반환 */
-export const getCurrentDevicePosition = async () => {
+const getCurrentDevicePosition = async () => {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
       reject(new Error('Geolocation API를 지원하지 않습니다.'))
@@ -33,7 +41,7 @@ export const getCurrentDevicePosition = async () => {
 }
 
 /* 위경도로부터 주소 조회 */
-export const coordToRegionCode = async (lat, lng) => {
+const coordToRegionCode = async (lat, lng) => {
   return new Promise((resolve, reject) => {
     const geocoder = new window.kakao.maps.services.Geocoder()
     geocoder.coord2RegionCode(lng, lat, (result, status) => {
@@ -48,7 +56,7 @@ export const coordToRegionCode = async (lat, lng) => {
   })
 }
 /* 주소로부터 위경도 조회 */
-export const addressToPosition = async (address) => {
+const addressToPosition = async (address) => {
   return new Promise((resolve, reject) => {
     const geocoder = new window.kakao.maps.services.Geocoder()
     geocoder.addressSearch(address, (result, status) => {
@@ -62,4 +70,15 @@ export const addressToPosition = async (address) => {
       }
     })
   })
+}
+
+export function useKakaoMap() {
+  return {
+    DEFAULT_DISPLAY_LEVEL,
+    loadKakaoMapScript,
+    resetKakaoMapScript,
+    getCurrentDevicePosition,
+    coordToRegionCode,
+    addressToPosition,
+  }
 }
