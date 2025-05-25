@@ -1,5 +1,5 @@
 export function useValidation() {
-  const passwordRegex = /^.{6,}$/
+  const passwordRegex = /^.{4,}$/
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   const phoneRegex = /^(01[016789]|02|0[3-9][0-9])\d{7,8}$/
 
