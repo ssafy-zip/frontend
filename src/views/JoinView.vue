@@ -1,51 +1,92 @@
 <template>
-  <div class="join-wrapper">
+  <div class="form-container">
     <div class="form-header">
-      <a href="#"><img src="/logo/logo-light-128.png" class="form-logo" /></a>
+      <router-link to="/">
+        <img src="/logo/logo-light-128.png" class="form-logo" />
+      </router-link>
     </div>
 
-    <form class="join-form" @submit.prevent="handleJoin">
-      <h2 class="join-title">회원가입</h2>
+    <form class="form-box" @submit.prevent="handleJoin">
+      <h2 class="form-title">회원가입</h2>
 
-      <!-- 아이디 (userId) -->
-      <FormInput icon="fa-user" v-model="form.userId" placeholder="아이디" required />
+      <!-- 아이디-->
+      <div class="input-group">
+        <label for="username" class="input-label">
+          <i class="fa-solid fa-user fa-2x"></i>
+        </label>
+
+        <div class="input-box">
+          <input type="text" id="username" v-model="form.userId" placeholder="아이디" autofocus />
+        </div>
+      </div>
 
       <!-- 비밀번호 -->
-      <FormInput
-        icon="fa-lock"
-        type="password"
-        v-model="form.password"
-        placeholder="비밀번호"
-        required
-      />
+      <div class="input-group">
+        <label for="password" class="input-label">
+          <i class="fa-solid fa-lock fa-2x"></i>
+        </label>
+
+        <div class="input-box">
+          <input type="password" id="password" v-model="form.password" placeholder="비밀번호" />
+        </div>
+      </div>
 
       <!-- 비밀번호 확인 -->
-      <FormInput
-        icon="fa-lock"
-        type="password"
-        v-model="form.confirmPassword"
-        placeholder="비밀번호 확인"
-        required
-      />
+      <div class="input-group">
+        <label for="confirmPassword" class="input-label">
+          <i class="fa-solid fa-key fa-2x"></i>
+        </label>
+
+        <div class="input-box">
+          <input
+            type="password"
+            id="confirmPassword"
+            v-model="form.confirmPassword"
+            placeholder="비밀번호 재입력"
+          />
+        </div>
+      </div>
       <!-- 실시간 매칭 결과 -->
-      <p v-if="form.confirmPassword && !passwordsMatch" class="error">
+      <p v-show="form.confirmPassword && !passwordsMatch" class="form-error">
         비밀번호가 일치하지 않습니다.
       </p>
 
       <!-- 이름 -->
-      <FormInput icon="fa-id-card" v-model="form.name" placeholder="이름" required />
+      <div class="input-group">
+        <label for="name" class="input-label">
+          <i class="fa-solid fa-id-card fa-2x"></i>
+        </label>
+
+        <div class="input-box">
+          <input type="text" id="name" v-model="form.name" placeholder="이름" />
+        </div>
+      </div>
 
       <!-- 이메일 -->
-      <FormInput
-        icon="fa-envelope"
-        type="email"
-        v-model="form.email"
-        placeholder="이메일"
-        required
-      />
+      <div class="input-group">
+        <label for="email" class="input-label">
+          <i class="fa-solid fa-envelope fa-2x"></i>
+        </label>
+
+        <div class="input-box">
+          <input type="email" id="email" v-model="form.email" placeholder="이메일" />
+        </div>
+      </div>
+      <p v-show="form.email && !validEmail" class="form-error">이메일 형식이 올바르지 않습니다.</p>
 
       <!-- 전화번호 -->
-      <FormInput icon="fa-phone" type="tel" v-model="form.phone" placeholder="전화번호" required />
+      <div class="input-group">
+        <label for="phone" class="input-label">
+          <i class="fa-solid fa-phone fa-2x"></i>
+        </label>
+
+        <div class="input-box">
+          <input type="tel" id="phone" v-model="form.phone" placeholder="전화번호" />
+        </div>
+      </div>
+      <p v-show="form.phone && !validPhone" class="form-error">
+        전화번호 형식이 올바르지 않습니다.
+      </p>
 
       <!-- 약관 동의 -->
       <div class="form-agree-multiple">
@@ -60,59 +101,44 @@
             <input type="checkbox" v-model="form.agreeService" />
             (필수) 서비스 이용약관 동의
           </label>
-          <button type="button" class="terms-button" @click="openTerms('service')">
-            약관 보기
-          </button>
+          <button type="button" class="terms-button" @click="open('service')">약관 보기</button>
         </div>
         <div class="agree-item">
           <label class="agree-label">
             <input type="checkbox" v-model="form.agreePrivacy" />
             (필수) 개인정보 수집 및 이용 동의
           </label>
-          <button type="button" class="terms-button" @click="openTerms('privacy')">
-            약관 보기
-          </button>
+          <button type="button" class="terms-button" @click="open('privacy')">약관 보기</button>
         </div>
       </div>
 
       <!-- 가입하기 버튼: 비밀번호 매칭 안 되면 비활성화 -->
-      <button type="submit" class="join-button" :disabled="!passwordsMatch">가입하기</button>
+      <button type="submit" class="form-submit-button" :disabled="!canSubmit">가입하기</button>
 
-      <div class="join-links">
-        <router-link to="/login"> 이미 계정이 있으신가요? 로그인 </router-link>
+      <div class="link-group">
+        <router-link :to="{ name: 'Login' }"> 이미 계정이 있으신가요? 로그인 </router-link>
       </div>
     </form>
   </div>
   <!-- 약관 모달 -->
-  <TermsModal
-    :visible="showTermsModal"
-    :title="modalTitle"
-    :content="modalContent"
-    @close="closeTerms"
-  />
+  <TermsModal :visible="show" :title="title" :content="content" @close="close" />
 </template>
 
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { computed, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
-import FormInput from '@/components/FormInput.vue'
+
 import TermsModal from '@/components/TermsModal.vue'
+import { useTermsModal } from '@/utils/useTermModal'
+const { show, title, content, open, close } = useTermsModal()
 
-import {
-  title as servicePolicyTitle,
-  content as servicePolicyContent,
-} from '@/constants/terms/service.js'
-import {
-  title as privacyPolicyTitle,
-  content as privacyPolicyContent,
-} from '@/constants/terms/privacy.js'
-
-defineOptions({ name: 'JoinView' })
+import { useValidation } from '@/utils/useValidation'
+const { isValidEmail, isValidPhone } = useValidation()
 
 const router = useRouter()
 
-const form = ref({
+const form = reactive({
   userId: '',
   password: '',
   confirmPassword: '',
@@ -123,52 +149,33 @@ const form = ref({
   agreeService: false,
   agreePrivacy: false,
 })
-const agreeAll = ref(false)
-const showTermsModal = ref(false)
-const modalTitle = ref('')
-const modalContent = ref('')
+
+const agreeAll = computed(() => form.agreePrivacy && form.agreeService)
 
 // 비밀번호 일치 여부 계산
 const passwordsMatch = computed(
-  () => form.value.confirmPassword.length > 0 && form.value.password === form.value.confirmPassword,
+  () => form.confirmPassword.length > 0 && form.password === form.confirmPassword,
 )
+const validEmail = computed(() => isValidEmail(form.email))
+const validPhone = computed(() => isValidPhone(form.phone))
 
-watch(
-  () => form.value.confirmPassword,
-  (newVal) => {
-    if (newVal && !passwordsMatch.value) {
-      console.log('비밀번호 불일치 감지')
-    }
-  },
-)
+const isFormValid = computed(() => {
+  // eslint-disable-next-line no-unused-vars
+  const { role, ...rest } = form
+  return Object.values(rest).every((value) => !!value)
+})
+
+const canSubmit = computed(() => isFormValid.value && validEmail.value && validPhone.value)
 
 // 전체 동의 체크
 function checkAll() {
-  form.value.agreeService = agreeAll.value
-  form.value.agreePrivacy = agreeAll.value
-}
-
-// 약관 모달 열기
-
-async function openTerms(type) {
-  switch (type) {
-    case 'service': {
-      modalTitle.value = servicePolicyTitle
-      modalContent.value = servicePolicyContent
-      break
-    }
-    case 'privacy': {
-      modalTitle.value = privacyPolicyTitle
-      modalContent.value = privacyPolicyContent
-      break
-    }
+  if (agreeAll.value) {
+    form.agreeService = false
+    form.agreePrivacy = false
+  } else {
+    form.agreeService = true
+    form.agreePrivacy = true
   }
-  showTermsModal.value = true
-}
-
-// 약관 모달 닫기
-function closeTerms() {
-  showTermsModal.value = false
 }
 
 // 회원가입 처리
@@ -177,22 +184,22 @@ async function handleJoin() {
     alert('비밀번호가 일치하지 않습니다.')
     return
   }
-  if (!form.value.agreeService || !form.value.agreePrivacy) {
+  if (!agreeAll.value) {
     alert('모든 필수 약관에 동의해야 가입이 가능합니다.')
     return
   }
 
   try {
     await axios.post('/api/users', {
-      userId: form.value.userId,
-      password: form.value.password,
-      name: form.value.name,
-      email: form.value.email,
-      phone: form.value.phone,
-      role: form.value.role,
+      userId: form.userId,
+      password: form.password,
+      name: form.name,
+      email: form.email,
+      phone: form.phone,
+      role: form.role,
     })
     alert('회원가입이 완료되었습니다!')
-    router.push('/login')
+    router.push({ name: 'Login' })
   } catch (err) {
     console.error(err)
     alert('회원가입 중 오류가 발생했습니다.')
@@ -200,102 +207,8 @@ async function handleJoin() {
 }
 </script>
 
+<style scoped src="@/assets/css/authForm.css"></style>
 <style scoped>
-@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css');
-
-body {
-  background-color: #f9fafb;
-  margin: 0;
-  font-family: Arial, sans-serif;
-}
-
-.join-wrapper {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 80px 20px;
-}
-
-.join-form {
-  background-color: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 40px;
-  max-width: 400px;
-  width: 100%;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-.join-title {
-  text-align: center;
-  margin-bottom: 24px;
-  font-size: 24px;
-  color: #111827;
-}
-
-.form-group {
-  display: flex;
-  align-items: center;
-  margin-bottom: 20px;
-  gap: 8px;
-}
-
-.form-label {
-  width: 60px;
-  color: #374151;
-  text-align: right;
-}
-
-.input-wrapper {
-  flex: 1;
-}
-
-.input-wrapper select {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.join-button {
-  width: 100%;
-  padding: 12px;
-  background-color: #2563eb;
-  color: white;
-  font-weight: bold;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  margin-top: 10px;
-}
-
-.join-button:disabled {
-  background-color: #a5b4fc;
-  cursor: not-allowed;
-}
-
-.join-button:hover:not(:disabled) {
-  background-color: #1d4ed8;
-}
-
-.join-links {
-  margin-top: 16px;
-  text-align: center;
-  font-size: 14px;
-}
-
-.join-links a {
-  color: #2563eb;
-  text-decoration: none;
-}
-
-.join-links a:hover {
-  text-decoration: underline;
-}
-
 /* 약관 동의 */
 .form-agree-multiple {
   margin: 12px 0;
@@ -330,12 +243,5 @@ body {
 
 .terms-button:hover {
   color: #1d4ed8;
-}
-
-/* 에러 메시지 */
-.error {
-  margin: 4px 0 12px;
-  color: #e53e3e;
-  font-size: 0.875rem;
 }
 </style>
