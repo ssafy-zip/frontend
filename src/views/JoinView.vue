@@ -30,6 +30,9 @@
           <input type="password" id="password" v-model="form.password" placeholder="비밀번호" />
         </div>
       </div>
+      <p v-show="form.password && !validPassword" class="form-error">
+        {{ ERROR_MESSAGES.INVALID_PASSWORD }}
+      </p>
 
       <!-- 비밀번호 확인 -->
       <div class="input-group">
@@ -137,7 +140,7 @@ import { useTermsModal } from '@/utils/useTermModal'
 const { show, title, content, open, close } = useTermsModal()
 
 import { useValidation } from '@/utils/useValidation'
-const { isValidEmail, isValidPhone } = useValidation()
+const { isValidPassword, isValidEmail, isValidPhone } = useValidation()
 
 const router = useRouter()
 
@@ -159,6 +162,7 @@ const agreeAll = computed(() => form.agreePrivacy && form.agreeService)
 const passwordsMatch = computed(
   () => form.confirmPassword.length > 0 && form.password === form.confirmPassword,
 )
+const validPassword = computed(() => isValidPassword(form.password))
 const validEmail = computed(() => isValidEmail(form.email))
 const validPhone = computed(() => isValidPhone(form.phone))
 
@@ -168,7 +172,9 @@ const isFormValid = computed(() => {
   return Object.values(rest).every((value) => !!value)
 })
 
-const canSubmit = computed(() => isFormValid.value && validEmail.value && validPhone.value)
+const canSubmit = computed(
+  () => isFormValid.value && validEmail.value && validPhone.value && validPassword.value,
+)
 
 // 전체 동의 체크
 function checkAll() {
