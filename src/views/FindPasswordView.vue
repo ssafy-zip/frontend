@@ -8,27 +8,24 @@
     <form class="form-box" @submit.prevent="handleFindPw">
       <h2 class="form-title">비밀번호 재설정</h2>
       <!-- 아이디 -->
-      <div class="input-group">
-        <label for="username" class="input-label">
-          <i class="fa-solid fa-user fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input type="text" id="username" v-model="username" placeholder="아이디" autofocus />
-        </div>
-      </div>
+      <BaseInput
+        id="username"
+        v-model="username"
+        icon="fa-solid fa-user fa-2x"
+        placeholder="아이디"
+        :clearable="true"
+        autofocus
+      />
 
       <!-- 이메일 -->
-      <div class="input-group">
-        <label for="email" class="input-label">
-          <i class="fa-solid fa-envelope fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input type="text" id="email" v-model="email" placeholder="이메일" />
-        </div>
-      </div>
-      <p v-show="email && !validEmail" class="form-error">{{ ERROR_MESSAGES.INVALID_EMAIL }}</p>
+      <BaseInput
+        id="email"
+        v-model="email"
+        icon="fa-solid fa-envelope fa-2x"
+        placeholder="이메일"
+        :clearable="true"
+        :errorMessage="email && !validEmail ? ERROR_MESSAGES.INVALID_EMAIL : ''"
+      />
 
       <button type="submit" class="form-submit-button" :disabled="isLoading || !canSubmit">
         {{ isLoading ? '확인 중…' : '비밀번호 재설정' }}
@@ -54,6 +51,7 @@ import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { useValidation } from '@/utils/useValidation'
 import { ERROR_MESSAGES } from '@/constants/error'
+import BaseInput from '@/components/BaseInput.vue'
 const { isValidEmail } = useValidation()
 
 const username = ref('')

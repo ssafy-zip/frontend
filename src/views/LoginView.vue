@@ -10,52 +10,23 @@
     <!-- 폼 -->
     <form class="form-box" @submit.prevent="handleSubmit">
       <!-- 아이디 -->
-      <div class="input-group">
-        <label for="username" class="input-label">
-          <i class="fa-solid fa-envelope fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input type="text" id="username" v-model="username" placeholder="아이디" autofocus />
-
-          <button
-            type="button"
-            class="input-action-button"
-            v-show="username"
-            @click="clearUsername"
-            aria-label="입력 지우기"
-          >
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-      </div>
+      <BaseInput
+        id="username"
+        v-model="username"
+        icon="fa-solid fa-user fa-2x"
+        placeholder="아이디"
+        :clearable="true"
+        autofocus
+      />
 
       <!-- 비밀번호 -->
-      <div class="input-group">
-        <label for="password" class="input-label">
-          <i class="fa-solid fa-lock fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input
-            :type="showPassword ? 'text' : 'password'"
-            id="password"
-            v-model="password"
-            placeholder="비밀번호"
-          />
-
-          <button
-            type="button"
-            class="input-action-button"
-            @click="togglePassword"
-            aria-label="비밀번호 보기/숨기기"
-            :title="showPassword ? '비밀번호 숨기기' : '비밀번호 보기'"
-          >
-            <i v-if="!showPassword" class="fa-solid fa-eye"></i>
-            <i v-else class="fa-solid fa-eye-slash"></i>
-          </button>
-        </div>
-      </div>
+      <BaseInput
+        id="password"
+        v-model="password"
+        icon="fa-solid fa-lock fa-2x"
+        placeholder="비밀번호"
+        :type="showPassword ? 'text' : 'password'"
+      />
 
       <!-- 오류 메시지 -->
       <p v-if="errorMessage" class="form-error">
@@ -103,6 +74,7 @@ import { ref, computed, onMounted, getCurrentInstance } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { ERROR_MESSAGES } from '@/constants/error'
+import BaseInput from '@/components/BaseInput.vue'
 
 const router = useRouter()
 const { proxy } = getCurrentInstance()
@@ -119,13 +91,6 @@ const canSubmit = computed(() => {
 })
 
 /* 입력 폼 액션 */
-const clearUsername = () => {
-  username.value = ''
-}
-const togglePassword = () => {
-  showPassword.value = !showPassword.value
-}
-
 async function handleSubmit() {
   errorMessage.value = ''
   if (!username.value || !password.value) {

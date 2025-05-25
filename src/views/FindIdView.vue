@@ -10,22 +10,15 @@
     <form class="form-box" @submit.prevent="handleFindId">
       <h2 class="form-title">아이디 찾기</h2>
       <!-- 이메일 -->
-      <div class="input-group">
-        <label for="email" class="input-label">
-          <i class="fa-solid fa-envelope fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input
-            type="text"
-            id="email"
-            v-model="email"
-            placeholder="가입 시 등록한 이메일을 입력하세요"
-            autofocus
-          />
-        </div>
-      </div>
-      <p v-show="email && !validEmail" class="form-error">{{ ERROR_MESSAGES.INVALID_EMAIL }}</p>
+      <BaseInput
+        id="email"
+        v-model="email"
+        icon="fa-solid fa-envelope fa-2x"
+        placeholder="가입 시 등록한 이메일을 입력하세요"
+        autofocus
+        :clearable="true"
+        :errorMessage="email && !validEmail ? ERROR_MESSAGES.INVALID_EMAIL : ''"
+      />
 
       <button type="submit" class="form-submit-button" :disabled="isLoading || !canSubmit">
         {{ isLoading ? '전송 중…' : '아이디 찾기' }}
@@ -50,6 +43,7 @@ import { ref, computed } from 'vue'
 import axios from 'axios'
 import { useValidation } from '@/utils/useValidation'
 import { ERROR_MESSAGES } from '@/constants/error'
+import BaseInput from '@/components/BaseInput.vue'
 
 const { isValidEmail } = useValidation()
 

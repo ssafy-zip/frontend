@@ -9,89 +9,67 @@
     <form class="form-box" @submit.prevent="handleJoin">
       <h2 class="form-title">회원가입</h2>
 
-      <!-- 아이디-->
-      <div class="input-group">
-        <label for="username" class="input-label">
-          <i class="fa-solid fa-user fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input type="text" id="username" v-model="form.userId" placeholder="아이디" autofocus />
-        </div>
-      </div>
+      <!-- 아이디 -->
+      <BaseInput
+        id="userId"
+        v-model="form.userId"
+        icon="fa-solid fa-user fa-2x"
+        placeholder="아이디"
+        :clearable="true"
+        autofocus
+      />
 
       <!-- 비밀번호 -->
-      <div class="input-group">
-        <label for="password" class="input-label">
-          <i class="fa-solid fa-lock fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input type="password" id="password" v-model="form.password" placeholder="비밀번호" />
-        </div>
-      </div>
-      <p v-show="form.password && !validPassword" class="form-error">
-        {{ ERROR_MESSAGES.INVALID_PASSWORD }}
-      </p>
+      <BaseInput
+        id="password"
+        v-model="form.password"
+        icon="fa-solid fa-lock fa-2x"
+        placeholder="비밀번호"
+        type="password"
+        :errorMessage="form.password && !validPassword ? ERROR_MESSAGES.INVALID_PASSWORD : ''"
+      />
 
       <!-- 비밀번호 확인 -->
-      <div class="input-group">
-        <label for="confirmPassword" class="input-label">
-          <i class="fa-solid fa-key fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input
-            type="password"
-            id="confirmPassword"
-            v-model="form.confirmPassword"
-            placeholder="비밀번호 재입력"
-          />
-        </div>
-      </div>
-      <!-- 실시간 매칭 결과 -->
-      <p v-show="form.confirmPassword && !passwordsMatch" class="form-error">
-        {{ ERROR_MESSAGES.PASSWORD_MISMATCH }}
-      </p>
+      <BaseInput
+        id="confirmPassword"
+        v-model="form.confirmPassword"
+        icon="fa-solid fa-key fa-2x"
+        placeholder="비밀번호 재입력"
+        type="password"
+        :errorMessage="
+          form.confirmPassword && !passwordsMatch ? ERROR_MESSAGES.PASSWORD_MISMATCH : ''
+        "
+      />
 
       <!-- 이름 -->
-      <div class="input-group">
-        <label for="name" class="input-label">
-          <i class="fa-solid fa-id-card fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input type="text" id="name" v-model="form.name" placeholder="이름" />
-        </div>
-      </div>
+      <BaseInput
+        id="name"
+        v-model="form.name"
+        icon="fa-solid fa-id-card fa-2x"
+        placeholder="이름"
+        :clearable="true"
+      />
 
       <!-- 이메일 -->
-      <div class="input-group">
-        <label for="email" class="input-label">
-          <i class="fa-solid fa-envelope fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input type="email" id="email" v-model="form.email" placeholder="이메일" />
-        </div>
-      </div>
-      <p v-show="form.email && !validEmail" class="form-error">
-        {{ ERROR_MESSAGES.INVALID_EMAIL }}
-      </p>
+      <BaseInput
+        id="email"
+        v-model="form.email"
+        icon="fa-solid fa-envelope fa-2x"
+        placeholder="이메일"
+        :clearable="true"
+        :errorMessage="form.email && !validEmail ? ERROR_MESSAGES.INVALID_EMAIL : ''"
+      />
 
       <!-- 전화번호 -->
-      <div class="input-group">
-        <label for="phone" class="input-label">
-          <i class="fa-solid fa-phone fa-2x"></i>
-        </label>
-
-        <div class="input-box">
-          <input type="tel" id="phone" v-model="form.phone" placeholder="전화번호" />
-        </div>
-      </div>
-      <p v-show="form.phone && !validPhone" class="form-error">
-        {{ ERROR_MESSAGES.INVALID_PHONE }}
-      </p>
+      <BaseInput
+        id="phone"
+        v-model="form.phone"
+        icon="fa-solid fa-phone fa-2x"
+        placeholder="전화번호"
+        inputmode="numeric"
+        :clearable="true"
+        :errorMessage="form.phone && !validPhone ? ERROR_MESSAGES.INVALID_PHONE : ''"
+      />
 
       <!-- 약관 동의 -->
       <div class="form-agree-multiple">
@@ -134,6 +112,7 @@ import { computed, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { ERROR_MESSAGES } from '@/constants/error'
+import BaseInput from '@/components/BaseInput.vue'
 
 import TermsModal from '@/components/TermsModal.vue'
 import { useTermsModal } from '@/utils/useTermModal'
@@ -244,13 +223,13 @@ async function handleJoin() {
   background: none;
   border: none;
   color: #2563eb;
-  text-decoration: underline;
   cursor: pointer;
   font-size: 14px;
   padding: 0;
 }
 
 .terms-button:hover {
+  text-decoration: underline;
   color: #1d4ed8;
 }
 </style>
