@@ -144,8 +144,20 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import axios from 'axios'
+import { useLwdCd } from '@/utils/lwdCdUtil'
+
+const {
+  updateSidoList,
+  sidoList,
+  sggList,
+  umdList,
+  selectedSido,
+  selectedSgg,
+  selectedUmd,
+  selectLocation,
+} = useLwdCd()
 
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
@@ -153,94 +165,6 @@ if (token) axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
 
 // 관심지역 상태
 const isStarred = ref(false)
-
-// 법정동 목록 상태
-const sidoList = ref([])
-const sggList = ref([])
-const umdList = ref([])
-const selectedSido = ref('')
-const selectedSgg = ref('')
-const selectedUmd = ref('')
-
-// 법정동 목록 조회
-async function updateSidoList() {
-  // console.log(1)
-  selectedSido.value = ''
-  sidoList.value = []
-
-  try {
-    const { data } = await axios.get('/api/lwdCd/sido/simple')
-    sidoList.value = data
-  } catch (error) {
-    console.error('시도 목록 조회 실패:', error)
-  }
-}
-
-// 시군구 목록 조회
-async function updateSggList() {
-  // console.log(2)
-  selectedSgg.value = ''
-  sggList.value = []
-
-  if (!selectedSido.value) return
-
-  try {
-    const { data } = await axios.get(`/api/lwdCd/sgg/${selectedSido.value}/simple`)
-    sggList.value = data
-  } catch (error) {
-    console.error('시군구 목록 조회 실패:', error)
-  }
-}
-
-// 읍면동 목록 조회
-async function updateUmdList() {
-  // console.log(3)
-  selectedUmd.value = ''
-  umdList.value = []
-
-  if (!selectedSgg.value) return
-
-  try {
-    const { data } = await axios.get(`/api/lwdCd/umd/${selectedSgg.value}/simple`)
-    umdList.value = data
-  } catch (error) {
-    console.error('읍면동 목록 조회 실패:', error)
-  }
-}
-
-// 시도 선택 감시
-watch(selectedSido, async (newSido) => {
-  const isValid = sidoList.value.some((v) => v.code.slice(0, 2) === newSido)
-  if (!isValid) {
-    selectedSido.value = ''
-  }
-  await updateSggList()
-})
-
-// 시군구 선택 감시
-watch(selectedSgg, async (newSgg) => {
-  const isValid = sggList.value.some((v) => v.code.slice(0, 5) === newSgg)
-  if (!isValid) {
-    selectedSgg.value = ''
-  }
-  await updateUmdList()
-})
-
-// 읍면동 선택 감시
-watch(selectedUmd, (newUmd) => {
-  const isValid = umdList.value.some((v) => v.code.slice(0, 8) === newUmd)
-  if (!isValid) {
-    selectedUmd.value = ''
-  }
-})
-
-const selectLocation = async (code) => {
-  selectedSido.value = code.slice(0, 2)
-  await updateSggList()
-  selectedSgg.value = code.slice(0, 5)
-  await updateUmdList()
-  selectedUmd.value = code.slice(0, 8)
-}
 
 // 선택된 읍/면/동 변경 시 등록 여부 조회
 watch(
@@ -269,7 +193,9 @@ async function toggleFavoriteRegion() {
   if (!selectedUmd.value) return
   try {
     if (isStarred.value) {
-      await axios.delete('/api/interestRegion', { params: { lwdCd: selectedUmd.value + '00' } })
+      await axios.delete('/api/interestRegion', {
+        params: { lwdCd: selectedUmd.value + '00' },
+      })
       isStarred.value = false
     } else {
       await axios.post('/api/interestRegion', { lwdCd: selectedUmd.value + '00' })
@@ -315,12 +241,12 @@ async function moveToCurrentLocation() {
 // 마커 제어
 const markers = []
 
-function clearMarkers() {
-  for (const marker of markers) {
-    marker.setMap(null)
-  }
-  markers.length = 0 // 배열 비우기
-}
+// function clearMarkers() {
+//   for (const marker of markers) {
+//     marker.setMap(null)
+//   }
+//   markers.length = 0 // 배열 비우기
+// }
 
 // 아파트 검색
 const aptNm = ref('')
@@ -378,7 +304,7 @@ onMounted(async () => {
 
   // markers.push(new window.kakao.maps.Marker({ position: options.center, map: map.value }))
 
-  // await setBjdFilterToMapCenter()
+  await setBjdFilterToMapCenter()
 })
 </script>
 
