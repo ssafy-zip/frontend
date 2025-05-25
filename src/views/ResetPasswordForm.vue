@@ -16,6 +16,7 @@
           placeholder="새 비밀번호"
           :type="showPassword ? 'text' : 'password'"
           :errorMessage="newPassword && !validPassword ? ERROR_MESSAGES.INVALID_PASSWORD : ''"
+          :valid="newPassword.length > 0 && validPassword"
         />
 
         <!-- 비밀번호 확인 -->
@@ -26,6 +27,7 @@
           placeholder="비밀번호 확인"
           type="password"
           :errorMessage="confirmPassword && !passwordsMatch ? ERROR_MESSAGES.PASSWORD_MISMATCH : ''"
+          :valid="confirmPassword.length > 0 && passwordsMatch"
         />
 
         <button type="submit" class="form-submit-button" :disabled="isLoading || !canSubmit">
@@ -71,7 +73,7 @@ onMounted(() => {
   if (route.query.userId) {
     userId.value = route.query.userId
   } else {
-    // router.replace({ name: 'FindPassword' })
+    router.replace({ name: 'FindPassword' })
   }
 })
 

@@ -15,6 +15,10 @@
         :autofocus="autofocus"
       />
 
+      <div v-show="valid" class="input-valid">
+        <i class="fa-solid fa-check"></i>
+      </div>
+
       <!-- clear 버튼 -->
       <button
         v-if="clearable && proxyValue"
@@ -66,6 +70,7 @@ const props = defineProps({
   },
   inputmode: String,
   autofocus: Boolean,
+  valid: Boolean,
 })
 const emit = defineEmits(['update:modelValue'])
 

@@ -27,6 +27,7 @@
         placeholder="비밀번호"
         type="password"
         :errorMessage="form.password && !validPassword ? ERROR_MESSAGES.INVALID_PASSWORD : ''"
+        :valid="form.password.length > 0 && validPassword"
       />
 
       <!-- 비밀번호 확인 -->
@@ -39,6 +40,7 @@
         :errorMessage="
           form.confirmPassword && !passwordsMatch ? ERROR_MESSAGES.PASSWORD_MISMATCH : ''
         "
+        :valid="form.confirmPassword.length > 0 && passwordsMatch"
       />
 
       <!-- 이름 -->
@@ -58,6 +60,7 @@
         placeholder="이메일"
         :clearable="true"
         :errorMessage="form.email && !validEmail ? ERROR_MESSAGES.INVALID_EMAIL : ''"
+        :valid="form.email.length > 0 && validEmail"
       />
 
       <!-- 전화번호 -->
@@ -69,6 +72,7 @@
         inputmode="numeric"
         :clearable="true"
         :errorMessage="form.phone && !validPhone ? ERROR_MESSAGES.INVALID_PHONE : ''"
+        :valid="form.phone.length > 0 && validPhone"
       />
 
       <!-- 약관 동의 -->
