@@ -48,7 +48,7 @@
       </div>
       <!-- 실시간 매칭 결과 -->
       <p v-show="form.confirmPassword && !passwordsMatch" class="form-error">
-        비밀번호가 일치하지 않습니다.
+        {{ ERROR_MESSAGES.PASSWORD_MISMATCH }}
       </p>
 
       <!-- 이름 -->
@@ -72,7 +72,9 @@
           <input type="email" id="email" v-model="form.email" placeholder="이메일" />
         </div>
       </div>
-      <p v-show="form.email && !validEmail" class="form-error">이메일 형식이 올바르지 않습니다.</p>
+      <p v-show="form.email && !validEmail" class="form-error">
+        {{ ERROR_MESSAGES.INVALID_EMAIL }}
+      </p>
 
       <!-- 전화번호 -->
       <div class="input-group">
@@ -85,7 +87,7 @@
         </div>
       </div>
       <p v-show="form.phone && !validPhone" class="form-error">
-        전화번호 형식이 올바르지 않습니다.
+        {{ ERROR_MESSAGES.INVALID_PHONE }}
       </p>
 
       <!-- 약관 동의 -->
@@ -128,6 +130,7 @@
 import { computed, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
+import { ERROR_MESSAGES } from '@/constants/error'
 
 import TermsModal from '@/components/TermsModal.vue'
 import { useTermsModal } from '@/utils/useTermModal'
@@ -181,11 +184,11 @@ function checkAll() {
 // 회원가입 처리
 async function handleJoin() {
   if (!passwordsMatch.value) {
-    alert('비밀번호가 일치하지 않습니다.')
+    alert(ERROR_MESSAGES.PASSWORD_MISMATCH)
     return
   }
   if (!agreeAll.value) {
-    alert('모든 필수 약관에 동의해야 가입이 가능합니다.')
+    alert(ERROR_MESSAGES.AGREEMENT_REQUIRED)
     return
   }
 

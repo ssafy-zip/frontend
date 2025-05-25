@@ -25,7 +25,7 @@
           />
         </div>
       </div>
-      <p v-show="email && !validEmail" class="form-error">이메일 형식이 올바르지 않습니다.</p>
+      <p v-show="email && !validEmail" class="form-error">{{ ERROR_MESSAGES.INVALID_EMAIL }}</p>
 
       <button type="submit" class="form-submit-button" :disabled="isLoading || !canSubmit">
         {{ isLoading ? '전송 중…' : '아이디 찾기' }}
@@ -49,6 +49,8 @@
 import { ref, computed } from 'vue'
 import axios from 'axios'
 import { useValidation } from '@/utils/useValidation'
+import { ERROR_MESSAGES } from '@/constants/error'
+
 const { isValidEmail } = useValidation()
 
 const email = ref('')
@@ -65,7 +67,7 @@ const canSubmit = computed(() => {
 
 const handleFindId = async () => {
   if (!email.value) {
-    message.value = '이메일을 입력하세요.'
+    message.value = ERROR_MESSAGES.REQUIRED_FIELDS
     isError.value = true
     return
   }

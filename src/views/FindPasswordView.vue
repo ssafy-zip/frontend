@@ -28,7 +28,7 @@
           <input type="text" id="email" v-model="email" placeholder="이메일" />
         </div>
       </div>
-      <p v-show="email && !validEmail" class="form-error">이메일 형식이 올바르지 않습니다.</p>
+      <p v-show="email && !validEmail" class="form-error">{{ ERROR_MESSAGES.INVALID_EMAIL }}</p>
 
       <button type="submit" class="form-submit-button" :disabled="isLoading || !canSubmit">
         {{ isLoading ? '확인 중…' : '비밀번호 재설정' }}
@@ -53,6 +53,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { useValidation } from '@/utils/useValidation'
+import { ERROR_MESSAGES } from '@/constants/error'
 const { isValidEmail } = useValidation()
 
 const username = ref('')
@@ -73,7 +74,7 @@ const router = useRouter()
 const handleFindPw = async () => {
   // 1) 입력 검증
   if (!username.value || !email.value) {
-    message.value = '아이디와 이메일을 모두 입력해주세요.'
+    message.value = ERROR_MESSAGES.REQUIRED_FIELDS
     isError.value = true
     return
   }

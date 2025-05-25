@@ -102,6 +102,7 @@
 import { ref, computed, onMounted, getCurrentInstance } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
+import { ERROR_MESSAGES } from '@/constants/error'
 
 const router = useRouter()
 const { proxy } = getCurrentInstance()
@@ -128,7 +129,7 @@ const togglePassword = () => {
 async function handleSubmit() {
   errorMessage.value = ''
   if (!username.value || !password.value) {
-    errorMessage.value = '아이디와 비밀번호를 모두 입력해주세요.'
+    errorMessage.value = ERROR_MESSAGES.LOGIN_FAILED
     return
   }
 
@@ -160,9 +161,9 @@ async function handleSubmit() {
   } catch (err) {
     console.error(err)
     if ([401, 403].includes(err.response?.status)) {
-      errorMessage.value = '아이디 또는 비밀번호가 올바르지 않습니다.'
+      errorMessage.value = ERROR_MESSAGES.LOGIN_FAILED
     } else {
-      errorMessage.value = '로그인 중 오류가 발생했습니다.'
+      errorMessage.value = ERROR_MESSAGES.SERVER_ERROR
     }
   }
 }
