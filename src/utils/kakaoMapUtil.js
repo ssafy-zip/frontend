@@ -5,21 +5,22 @@ let kakaoScriptPromise = null
 
 /* 스크립트 로드 */
 const loadKakaoMapScript = async () => {
-  if (window.kakao) return
+  if (window.kakao && window.kakao.maps && window.kakao.maps.load) return
   if (!kakaoScriptPromise) {
-    kakaoScriptPromise = new Promise((resolve) => {
+    kakaoScriptPromise = new Promise((resolve, reject) => {
+      if (document.querySelector('script[src*="dapi.kakao.com"]')) {
+        resolve()
+        return
+      }
       const script = document.createElement('script')
       script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${import.meta.env.VITE_KAKAO_JS_KEY}&autoload=false&libraries=services`
       script.async = true
       script.onload = () => window.kakao.maps.load(resolve)
+      script.onerror = () => reject(new Error('Kakao Maps 스크립트 로드 실패'))
       document.head.appendChild(script)
     })
   }
   return kakaoScriptPromise
-}
-/* 스크립트 리셋 */
-const resetKakaoMapScript = () => {
-  kakaoScriptPromise = null
 }
 
 /* 기기의 현재 위치를 반환 */
@@ -76,7 +77,6 @@ export function useKakaoMap() {
   return {
     DEFAULT_DISPLAY_LEVEL,
     loadKakaoMapScript,
-    resetKakaoMapScript,
     getCurrentDevicePosition,
     coordToRegionCode,
     addressToPosition,

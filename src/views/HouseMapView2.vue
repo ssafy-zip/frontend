@@ -210,19 +210,19 @@ async function toggleFavoriteRegion() {
       await axios.post('/api/interestRegion', { lwdCd: selectedUmd.value + '00' })
       isStarred.value = true
     }
-  } catch {
-    console.error('관심지역 업데이트 실패')
+  } catch (error) {
+    console.error('관심지역 업데이트 실패:', error)
   }
 }
 
 // 카카오맵 초기화
 const mapContainer = ref(null)
-const map = ref(null)
-const isMapLoaded = computed(() => !!map.value)
+let map = null
+const isMapLoaded = computed(() => !!map)
 
 async function setBjdFilterToMapCenter() {
-  if (!map.value) return
-  const center = map.value.getCenter()
+  if (!map) return
+  const center = map.getCenter()
   await setBjdFilter(center.getLat(), center.getLng())
 }
 
@@ -234,57 +234,64 @@ async function setBjdFilter(latitude, longitude) {
 async function moveToCurrentLocation() {
   try {
     const { latitude, longitude } = await getCurrentDevicePosition()
-    if (map.value) {
-      map.value.setLevel(DEFAULT_DISPLAY_LEVEL)
+    if (map) {
+      map.setLevel(DEFAULT_DISPLAY_LEVEL)
       const loc = new window.kakao.maps.LatLng(latitude, longitude)
-      map.value.panTo(loc)
+      map.panTo(loc)
     }
   } catch (error) {
-    console.error('위치 이동 실패', error)
+    console.error('위치 이동 실패:', error)
   }
 }
 
 // 마커 제어
 const markers = []
 
-// function clearMarkers() {
-//   for (const marker of markers) {
-//     marker.setMap(null)
-//   }
-//   markers.length = 0 // 배열 비우기
-// }
+function clearMarkers() {
+  markers.forEach((marker) => marker.setMap(null))
+  markers.length = 0 // 배열 비우기
+}
 
 // 아파트 검색
 const aptNm = ref('')
 const apartments = ref([])
 async function searchApt() {
   try {
-    // clearMarkers()
+    clearMarkers()
 
     const { data } = await axios.get('/api/apartments/apt', {
       params: {
         aptNm: aptNm.value,
-        code: selectedUmd.value + '00',
+        code: selectedUmd.value || selectedSgg.value || selectedSido.value,
       },
     })
     apartments.value = data
 
-    for (const apartment of apartments.value) {
+    const markerPromises = apartments.value.map(async (apartment) => {
       try {
         const { data: lwdCd } = await axios.get(`/api/lwdCd/${apartment.sggCd + apartment.umdCd}`)
         const address =
-          lwdCd.sidoName + ' ' + lwdCd.sggName + ' ' + lwdCd.umdName + apartment.deals[0].jibun
-        console.log(address)
-        console.log(await addressToPosition(address))
+          lwdCd.sidoName +
+          (lwdCd.sggName ? ' ' + lwdCd.sggName : '') +
+          (' ' + lwdCd.umdName) +
+          (' ' +
+            Number(apartment.bonbun) +
+            (Number(apartment.bubun) ? '-' + Number(apartment.bubun) : ''))
+
         const pos = await addressToPosition(address)
         const loc = new window.kakao.maps.LatLng(pos.latitude, pos.longitude)
-        markers.push(new window.kakao.maps.Marker({ position: loc, map: map.value }))
+        return new window.kakao.maps.Marker({ position: loc, map: map })
       } catch (error) {
         console.error('지역 코드 정보를 가져오는 중 오류 발생:', error)
+        return null
       }
-    }
-  } catch {
-    console.error('아파트 검색 실패')
+    })
+    const results = await Promise.all(markerPromises)
+    results.forEach((marker) => {
+      if (marker) markers.push(marker)
+    })
+  } catch (error) {
+    console.error('아파트 검색 실패:', error)
   }
 }
 
@@ -305,8 +312,8 @@ onMounted(async () => {
     longitude: 126.978,
   }))
   options.center = new window.kakao.maps.LatLng(pos.latitude, pos.longitude)
-  map.value = new window.kakao.maps.Map(mapContainer.value, options)
-  map.value.addControl(new window.kakao.maps.ZoomControl(), window.kakao.maps.ControlPosition.RIGHT)
+  map = new window.kakao.maps.Map(mapContainer.value, options)
+  map.addControl(new window.kakao.maps.ZoomControl(), window.kakao.maps.ControlPosition.RIGHT)
 
   await setBjdFilterToMapCenter()
 })
