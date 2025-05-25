@@ -56,6 +56,7 @@ const coordToRegionCode = async (lat, lng) => {
     })
   })
 }
+
 /* 주소로부터 위경도 조회 */
 const addressToPosition = async (address) => {
   return new Promise((resolve, reject) => {
@@ -73,6 +74,23 @@ const addressToPosition = async (address) => {
   })
 }
 
+const initMap = async (container) => {
+  await loadKakaoMapScript()
+
+  const options = {}
+  options.level = DEFAULT_DISPLAY_LEVEL
+  const pos = await getCurrentDevicePosition().catch(() => ({
+    latitude: 37.501286,
+    longitude: 127.0396029,
+  }))
+  options.center = new window.kakao.maps.LatLng(pos.latitude, pos.longitude)
+
+  let map = new window.kakao.maps.Map(container, options)
+  map.addControl(new window.kakao.maps.ZoomControl(), window.kakao.maps.ControlPosition.RIGHT)
+  // new window.kakao.maps.Marker({ position: options.center, map: map })
+  return map
+}
+
 export function useKakaoMap() {
   return {
     DEFAULT_DISPLAY_LEVEL,
@@ -80,5 +98,6 @@ export function useKakaoMap() {
     getCurrentDevicePosition,
     coordToRegionCode,
     addressToPosition,
+    initMap,
   }
 }

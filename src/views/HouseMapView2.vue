@@ -54,7 +54,7 @@
           <div class="house-map__search-filter-header">
             <button
               class="house-map__selete_current_position_button"
-              @click="setBjdFilterToMapCenter"
+              @click="setLwdCdFilterToMapCenter"
             >
               <i class="fas fa-crosshairs"></i>
             </button>
@@ -144,7 +144,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import axios from 'axios'
 import { useLwdCd } from '@/utils/lwdCdUtil'
 import { useKakaoMap } from '@/utils/kakaoMapUtil.js'
@@ -158,15 +158,21 @@ const {
   selectedSgg,
   selectedUmd,
   selectLocation,
+  getLwdCdFullName,
 } = useLwdCd()
 
 const {
   DEFAULT_DISPLAY_LEVEL,
-  loadKakaoMapScript,
   getCurrentDevicePosition,
   coordToRegionCode,
   addressToPosition,
+  initMap,
 } = useKakaoMap()
+
+// 지도 관련 변수
+const mapContainer = ref(null)
+let map = null
+const isMapLoaded = ref(false)
 
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
@@ -216,17 +222,13 @@ async function toggleFavoriteRegion() {
 }
 
 // 카카오맵 초기화
-const mapContainer = ref(null)
-let map = null
-const isMapLoaded = computed(() => !!map)
-
-async function setBjdFilterToMapCenter() {
+async function setLwdCdFilterToMapCenter() {
   if (!map) return
   const center = map.getCenter()
-  await setBjdFilter(center.getLat(), center.getLng())
+  await setLwdCdFilter(center.getLat(), center.getLng())
 }
 
-async function setBjdFilter(latitude, longitude) {
+async function setLwdCdFilter(latitude, longitude) {
   const region = await coordToRegionCode(latitude, longitude)
   await selectLocation(region.code)
 }
@@ -257,8 +259,7 @@ const aptNm = ref('')
 const apartments = ref([])
 async function searchApt() {
   try {
-    clearMarkers()
-
+    // 아파트 검색
     const { data } = await axios.get('/api/apartments/apt', {
       params: {
         aptNm: aptNm.value,
@@ -266,17 +267,16 @@ async function searchApt() {
       },
     })
     apartments.value = data
-
+    // 마커 표식
+    clearMarkers()
     const markerPromises = apartments.value.map(async (apartment) => {
       try {
         const { data: lwdCd } = await axios.get(`/api/lwdCd/${apartment.sggCd + apartment.umdCd}`)
         const address =
-          lwdCd.sidoName +
-          (lwdCd.sggName ? ' ' + lwdCd.sggName : '') +
-          (' ' + lwdCd.umdName) +
-          (' ' +
-            Number(apartment.bonbun) +
-            (Number(apartment.bubun) ? '-' + Number(apartment.bubun) : ''))
+          getLwdCdFullName(lwdCd) +
+          ' ' +
+          Number(apartment.bonbun) +
+          (Number(apartment.bubun) ? '-' + Number(apartment.bubun) : '')
 
         const pos = await addressToPosition(address)
         const loc = new window.kakao.maps.LatLng(pos.latitude, pos.longitude)
@@ -303,19 +303,8 @@ function toggleSidebar() {
 
 onMounted(async () => {
   await updateSidoList()
-  await loadKakaoMapScript()
-
-  const options = {}
-  options.level = DEFAULT_DISPLAY_LEVEL
-  const pos = await getCurrentDevicePosition().catch(() => ({
-    latitude: 37.5665,
-    longitude: 126.978,
-  }))
-  options.center = new window.kakao.maps.LatLng(pos.latitude, pos.longitude)
-  map = new window.kakao.maps.Map(mapContainer.value, options)
-  map.addControl(new window.kakao.maps.ZoomControl(), window.kakao.maps.ControlPosition.RIGHT)
-
-  await setBjdFilterToMapCenter()
+  if ((map = await initMap(mapContainer.value))) isMapLoaded.value = true
+  await setLwdCdFilterToMapCenter()
 })
 </script>
 

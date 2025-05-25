@@ -11,6 +11,15 @@ export function useLwdCd() {
   const selectedSgg = ref('')
   const selectedUmd = ref('')
 
+  const getLwdCdFullName = (lwdCd) => {
+    return (
+      lwdCd.sidoName +
+      (lwdCd.sggName ? ' ' + lwdCd.sggName : '') + // '세종특별자치시'는 sggName이 null
+      (lwdCd.umdName ? ' ' + lwdCd.umdName : '') +
+      (lwdCd.riName ? ' ' + lwdCd.riName : '')
+    )
+  }
+
   // 시도 목록 조회
   async function updateSidoList() {
     selectedSido.value = ''
@@ -56,15 +65,11 @@ export function useLwdCd() {
 
   // 법정동 동시에 선택
   async function selectLocation(code) {
-    // isSelectingLocation = true
-
     selectedSido.value = code.slice(0, 2)
     await updateSggList()
     selectedSgg.value = code.slice(0, 5)
     await updateUmdList()
     selectedUmd.value = code.slice(0, 8)
-
-    // isSelectingLocation = false
   }
 
   // 시도 검색에 따른 시군구 조회
@@ -107,5 +112,6 @@ export function useLwdCd() {
     updateSggList,
     updateUmdList,
     selectLocation,
+    getLwdCdFullName,
   }
 }
