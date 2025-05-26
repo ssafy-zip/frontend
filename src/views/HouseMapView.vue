@@ -161,7 +161,11 @@
             v-for="item in leftTap === 'favorite' ? favoriteApartments : searchApartments"
             :key="item.aptSeq"
           >
-            <div class="house-map__apt-info-container" @click="selectApt(item)">
+            <div
+              class="house-map__apt-info-container"
+              @click="selectApt(item)"
+              @mouseover="moveToLocaation(item.latitude, item.longitude)"
+            >
               <div class="house-map__apt-info-title">{{ item.aptNm }}</div>
               <ul class="house-map__apt-info-detail">
                 <li v-if="item.deals && item.deals.length">
