@@ -154,9 +154,9 @@
 <script setup>
 import { ref, watch, onMounted } from 'vue'
 import baseURL from '@/baseURL'
-import { useLwdCd } from '@/utils/userLwdCd'
+import { useLwdCd } from '@/utils/useLwdCd'
 import { useKakaoMap } from '@/utils/useKakaoMap.js'
-import { useMarker } from '@/utils/userMaker.js'
+import { useMarker } from '@/utils/useMaker.js'
 
 const {
   updateSidoList,

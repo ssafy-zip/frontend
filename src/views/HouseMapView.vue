@@ -33,7 +33,13 @@
           :class="{ active: markersVisibleByType.search.value }"
           @click="toggleSearchMarkers"
         >
-          <i class="fas fa-location-dot fa-2x"></i>
+          <i
+            class="fas fa-2x"
+            :class="{
+              'fa-location-dot': markersVisibleByType.search.value,
+              'fa-location-pin': !markersVisibleByType.search.value,
+            }"
+          ></i>
           <span class="house-map__remote-control-item-label"> 마커 </span>
         </li>
         <li
@@ -41,7 +47,13 @@
           :class="{ active: markersVisibleByType.favorite.value }"
           @click="toggleFavoriteMarkers"
         >
-          <i class="fas fa-star fa-2x"></i>
+          <i
+            class="fa-star fa-2x"
+            :class="{
+              fas: markersVisibleByType.favorite.value,
+              far: !markersVisibleByType.favorite.value,
+            }"
+          ></i>
           <span class="house-map__remote-control-item-label">관심 </span>
         </li>
       </ul>
@@ -49,36 +61,38 @@
 
     <!--사이드바-->
     <aside class="house-map__sidebar house-map__sidebar-left" :class="{ active: showLeftSidebar }">
-      <!-- 검색 헤더 -->
-      <section class="house-map__search">
+      <!-- 검색 영역 -->
+      <section class="house-map__search-container">
+        <!--검색 상자-->
         <article class="house-map__sidebar-search-box">
-          <div class="house-map__search-input-wrapper">
+          <label for="house-map__siderbar-search-keyword" class="house-map__search-input-wrapper">
             <button class="house-map__search-button" @click="searchApt">
               <i class="fas fa-search"></i>
             </button>
             <input
+              id="house-map__siderbar-search-keyword"
               type="text"
               placeholder="검색"
               v-model="aptNm"
               @keydown.enter="searchApt"
               class="house-map__search-keyword"
             />
-          </div>
+          </label>
         </article>
 
-        <!-- 검색 필터 및 관심 지역 -->
+        <!-- 검색 필터 -->
         <article class="house-map__search-filters">
           <div class="house-map__search-filter-header">
-            <!-- 내 위치로 지정 -->
+            <!-- 현위치로 법정동 지정 -->
             <button
-              class="house-map__select_current_position_button"
+              class="house-map__set-map-center-button"
               @click="setLwdCdFilterToMapCenter"
               :disabled="isMyLocationLoading"
             >
               <i class="fas fa-location-crosshairs" :class="{ 'fa-spin': isMyLocationLoading }"></i>
             </button>
             <!-- 법정동 필터 -->
-            <div class="house-map__search-filter-wrapper">
+            <div class="house-map__search-lwdCd-wrapper">
               <!-- 시/도 선택 -->
               <select
                 class="house-map__search-selectBox"
@@ -114,15 +128,14 @@
                 <option value="">읍/면/동</option>
                 <option v-for="u in umdList" :key="u.code" :value="u.code">{{ u.name }}</option>
               </select>
-
-              <!-- 관심지역 토글 버튼 -->
-              <button class="house-map__favorite-button" @click="toggleFavoriteRegion">
-                <i
-                  class="fas fa-star house-map__favorite-button-icon"
-                  :class="{ starred: isStarred }"
-                ></i>
-              </button>
             </div>
+            <!-- 관심지역 토글 버튼 -->
+            <button class="house-map__favorite-button" @click="toggleFavoriteRegion">
+              <i
+                class="fas fa-star house-map__favorite-button-icon"
+                :class="{ starred: isStarred }"
+              ></i>
+            </button>
           </div>
         </article>
       </section>
@@ -133,15 +146,15 @@
           <article v-if="isListLoading" class="loading-indicator">
             <span> <i class="fas fa-spinner fa-spin fa-2x"></i></span>
           </article>
-          <articel
+          <article
             v-else-if="isSelectedFavorite && favoriteApartments.length == 0"
             class="empty-state"
           >
             <p>관심 등록된 아파트가 없습니다. 아파트 검색 후 관심 등록해보세요.</p>
-          </articel>
-          <articel v-else-if="isSelectedSearch && searchApartments.length == 0" class="empty-state">
+          </article>
+          <article v-else-if="isSelectedSearch && searchApartments.length == 0" class="empty-state">
             <p>검색 결과가 없습니다. 다른 지역이나 키워드로 검색해보세요.</p>
-          </articel>
+          </article>
           <article
             v-else
             class="house-map__apt-info"
@@ -251,9 +264,9 @@ import { ref, onMounted, computed, watch, nextTick } from 'vue'
 import baseURL from '@/baseURL'
 // 차트 ref 추가
 const chartRef = ref(null)
-import { useLwdCd } from '@/utils/userLwdCd'
+import { useLwdCd } from '@/utils/useLwdCd'
 import { useKakaoMap } from '@/utils/useKakaoMap'
-import { useMarker } from '@/utils/userMaker.js'
+import { useMarker } from '@/utils/useMaker.js'
 
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
@@ -297,11 +310,9 @@ const leftTap = ref('') // 좌측 사이드바 탭 상태
 // 아파트 목록 및 선택된 아파트
 const selectedApt = ref(null)
 
-// 찜 상태
-const isStarred = ref(false)
-
-// 관심 아파트 목록
-const favoriteApts = ref(new Set())
+// 관심 아이템 관리
+const isStarred = ref(false) // 관심 지역
+const favoriteApts = ref(new Set()) // 관심 아파트
 
 // 사이드바 상태
 const isSelectedSearch = computed(() => showLeftSidebar.value && leftTap.value === 'search')
@@ -316,26 +327,6 @@ watch(
   },
   { deep: true },
 )
-// 선택된 읍/면/동 변경 시 관심 지역 여부 조회
-watch(
-  selectedUmd,
-  async (newCode) => {
-    if (!newCode) {
-      isStarred.value = false
-      return
-    }
-    try {
-      const { data } = await baseURL.get('/api/interestRegion/isInterestRegion', {
-        params: { lwdCd: newCode + '00' },
-      })
-      const clean = String(data).trim().replace(/^"|"$/g, '')
-      isStarred.value = clean.toLowerCase() === 'true'
-    } catch {
-      isStarred.value = false
-    }
-  },
-  { immediate: true },
-)
 
 /* 사이드바 제어 */
 // 좌측 사이드바 검색 탭 토글
@@ -346,8 +337,8 @@ async function toggleSearchSidebar() {
   } else {
     showLeftSidebar.value = true
     leftTap.value = 'search'
+    searchApt()
   }
-  searchApt()
 }
 // 좌측 사이드바 관심 탭 토글
 async function toggleFavoriteSidebar() {
@@ -357,8 +348,8 @@ async function toggleFavoriteSidebar() {
   } else {
     showLeftSidebar.value = true
     leftTap.value = 'favorite'
+    loadFavoriteApartments()
   }
-  loadFavoriteApartments()
 }
 // 우측 사이드바 열기
 function openRightSidebar() {
@@ -425,6 +416,13 @@ async function searchApt() {
     isListLoading.value = false
   }
 }
+// 지역으로 검색
+async function searchAptByLwdCd() {
+  const cached = aptNm.value
+  // aptNm.value = ''
+  searchApt()
+  aptNm.value = cached
+}
 
 // 관심 아파트 검색
 async function loadFavoriteApartments() {
@@ -488,6 +486,47 @@ async function loadFavoriteApartments() {
     console.error('관심 아파트 목록 로드 실패:', error)
   } finally {
     isListLoading.value = false
+  }
+}
+
+/* 관심 지역 제어 */
+// 선택한 법정동이 관심 지역인지 확인
+watch(
+  selectedUmd,
+  async (newCode) => {
+    if (!newCode) {
+      isStarred.value = false
+      return
+    }
+    try {
+      const { data } = await baseURL.get('/api/interestRegion/isInterestRegion', {
+        params: { lwdCd: newCode + '00' },
+      })
+      const clean = String(data).trim().replace(/^"|"$/g, '')
+      isStarred.value = clean.toLowerCase() === 'true'
+    } catch {
+      isStarred.value = false
+    }
+  },
+  { immediate: true },
+)
+// 관심지역 토글
+async function toggleFavoriteRegion() {
+  if (!token) return alert('로그인 해주세요.')
+  if (!selectedUmd.value) return
+
+  try {
+    if (isStarred.value) {
+      await baseURL.delete('/api/interestRegion', {
+        params: { lwdCd: selectedUmd.value + '00' },
+      })
+      isStarred.value = false
+    } else {
+      await baseURL.post('/api/interestRegion', { lwdCd: selectedUmd.value + '00' })
+      isStarred.value = true
+    }
+  } catch (error) {
+    console.error('관심지역 업데이트 실패:', error)
   }
 }
 
@@ -706,19 +745,6 @@ function calculatePricePerPyeong(dealAmount, excluUseAr) {
   return Math.round(price / pyeong)
 }
 
-// 지역으로 검색
-async function searchByRegion() {
-  if (selectedUmd.value === '') {
-    return
-  }
-
-  if (leftTap.value === 'favorite') {
-    loadFavoriteApartments()
-  } else {
-    searchApt()
-  }
-}
-
 /* 지도 이동 제어 */
 // 기기의 현재 위치로 이동
 async function moveToCurrentLocation() {
@@ -775,27 +801,7 @@ async function onSidoChanged() {}
 async function onSggChanged() {}
 // 읍/면/동 변경 처리
 async function onUmdChanged() {
-  if (selectedUmd.value) searchByRegion()
-}
-
-// 관심지역 토글 (HouseMapView2 방식)
-async function toggleFavoriteRegion() {
-  if (!token) return alert('로그인 해주세요.')
-  if (!selectedUmd.value) return
-
-  try {
-    if (isStarred.value) {
-      await baseURL.delete('/api/interestRegion', {
-        params: { lwdCd: selectedUmd.value + '00' },
-      })
-      isStarred.value = false
-    } else {
-      await baseURL.post('/api/interestRegion', { lwdCd: selectedUmd.value + '00' })
-      isStarred.value = true
-    }
-  } catch (error) {
-    console.error('관심지역 업데이트 실패:', error)
-  }
+  if (selectedUmd.value) searchAptByLwdCd()
 }
 
 // 아파트 관심 등록 여부 확인
@@ -963,6 +969,7 @@ onMounted(async () => {
   padding: 8px;
   cursor: pointer;
   transition: background-color 0.2s;
+  user-select: none;
 }
 .house-map__remote-control-item:hover,
 .house-map__sidebar-nav-item:hover {
@@ -1070,14 +1077,12 @@ onMounted(async () => {
   color: #111827;
 }
 
-/* 검색 박스 */
-.house-map__search {
+/* 검색 영역 */
+.house-map__search-container {
+  display: flex;
+  flex-direction: column;
   padding: 0 10px;
   border-bottom: 1px solid #3c3c3c;
-}
-
-.house-map__sidebar-search-box {
-  margin-bottom: 8px;
 }
 
 .house-map__search-input-wrapper {
@@ -1117,7 +1122,7 @@ onMounted(async () => {
   margin: 8px 0;
 }
 
-.house-map__select_current_position_button {
+.house-map__set-map-center-button {
   margin: 0;
   padding: 2px;
   background: none;
@@ -1128,18 +1133,19 @@ onMounted(async () => {
   transition: all 0.2s;
 }
 
-.house-map__select_current_position_button:hover {
+.house-map__set-map-center-button:hover {
   background-color: #e5e7eb;
 }
 
-.house-map__selete_current_position_button:disabled {
+.house-map__set-map-center-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.house-map__search-filter-wrapper {
+.house-map__search-lwdCd-wrapper {
   flex: 1;
   display: flex;
+  justify-content: center;
   align-items: center;
 }
 
@@ -1152,9 +1158,8 @@ onMounted(async () => {
   cursor: pointer;
   text-align: center;
   font-size: 14px;
-  padding: 4px;
-  border-radius: 4px;
   transition: background-color 0.2s;
+  max-width: 100px;
 }
 
 .house-map__search-selectBox:hover {
@@ -1270,7 +1275,7 @@ onMounted(async () => {
   font-size: 14px;
 }
 
-/* 맵 영역 */
+/* 지도 영역 */
 .house-map__map-container {
   flex: 1;
   background: #e5e7eb;
@@ -1300,53 +1305,6 @@ onMounted(async () => {
 .no-deals {
   color: #6b7280;
   font-style: italic;
-}
-
-/* FontAwesome 아이콘 대체 */
-.fas:before,
-.fas:before {
-  font-family: 'Font Awesome 6 Free';
-  font-weight: 900;
-}
-
-.fa-crosshairs:before {
-  content: '⊕';
-}
-.fa-search:before {
-  content: '🔍';
-}
-.fa-heart:before {
-  content: '♥';
-}
-.fa-robot:before {
-  content: '🤖';
-}
-.fa-ellipsis-h:before {
-  content: '⋯';
-}
-.fa-times:before {
-  content: '✕';
-}
-.fa-chevron-right:before {
-  content: '▶';
-}
-.fa-star:before {
-  content: '★';
-}
-.fa-spinner:before {
-  content: '⟳';
-}
-.fa-spin {
-  animation: fa-spin 2s infinite linear;
-}
-
-@keyframes fa-spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(359deg);
-  }
 }
 
 .price-chart-section {
