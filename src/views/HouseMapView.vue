@@ -192,6 +192,21 @@
       </div>
 
       <div v-if="selectedApt" class="apartment-detail">
+        <!-- 아파트 메인 이미지 -->
+        <div class="apartment-main-image">
+          <div v-if="selectedApt.img" class="apartment-detail-image">
+            <img
+              :src="selectedApt.img"
+              :alt="selectedApt.aptNm + ' 아파트 이미지'"
+              @error="handleImageError"
+              @load="handleImageLoad"
+            />
+          </div>
+          <div v-else class="apartment-detail-image-placeholder">
+            <i class="fa-solid fa-building"></i>
+            <span>아파트 이미지가 없습니다</span>
+          </div>
+        </div>
         <div class="apartment-info">
           <p><strong>주소:</strong> {{ selectedApt.jibun || '정보 없음' }}</p>
           <p><strong>건축년도:</strong> {{ selectedApt.buildYear || '정보 없음' }}년</p>
@@ -241,7 +256,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import axios from 'axios'
+import baseURL from '@/baseURL'
 // 차트 ref 추가
 const chartRef = ref(null)
 
@@ -255,7 +270,7 @@ const useLwdCd = () => {
 
   const updateSidoList = async () => {
     try {
-      const { data } = await axios.get('/api/lwdCd/sido')
+      const { data } = await baseURL.get('/api/lwdCd/sido')
       console.log('updateSidoList 응답결과', data)
       sidoList.value = data
       console.log('시/도 목록 로드 완료:', data.length)
@@ -275,7 +290,7 @@ const useLwdCd = () => {
       console.log('시/도 설정:', sidoCode)
 
       // 시/군/구 목록 로드 및 설정
-      const { data: sggData } = await axios.get(`/api/lwdCd/sgg/${sidoCode}`)
+      const { data: sggData } = await baseURL.get(`/api/lwdCd/sgg/${sidoCode}`)
       sggList.value = sggData
       console.log('시/군/구 목록 로드:', sggData.length)
 
@@ -284,7 +299,7 @@ const useLwdCd = () => {
       console.log('시/군/구 설정:', sggCode)
 
       // 읍/면/동 목록 로드 및 설정
-      const { data: umdData } = await axios.get(`/api/lwdCd/umd/${sggCode}`)
+      const { data: umdData } = await baseURL.get(`/api/lwdCd/umd/${sggCode}`)
       umdList.value = umdData
       console.log('읍/면/동 목록 로드:', umdData.length)
 
@@ -506,7 +521,7 @@ watch(
 
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
-if (token) axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
+if (token) baseURL.defaults.headers.common['Authorization'] = `Bearer ${token}`
 
 // 선택된 읍/면/동 변경 시 관심 지역 여부 조회
 watch(
@@ -517,8 +532,8 @@ watch(
       return
     }
     try {
-      const { data } = await axios.get('/api/interestRegion/isInterestRegion', {
-        params: { lwdCd: newCode + '00' },
+      const { data } = await baseURL.get('/api/interestRegion/isInterestRegion', {
+        params: { lwdCd: newCode },
       })
       const clean = String(data).trim().replace(/^"|"$/g, '')
       isStarred.value = clean.toLowerCase() === 'true'
@@ -663,7 +678,7 @@ async function searchApt() {
   isLoading.value = true
 
   try {
-    const { data } = await axios.get('/api/apartments/apt', {
+    const { data } = await baseURL.get('/api/apartments/apt', {
       params: {
         aptNm: aptNm.value,
         code: selectedUmd.value || selectedSgg.value || selectedSido.value,
@@ -683,7 +698,9 @@ async function searchApt() {
         }
         // 좌표가 없는 경우 주소로 검색
         else if (apartment.sggCd && apartment.umdCd) {
-          const { data: lwdCd } = await axios.get(`/api/lwdCd/${apartment.sggCd + apartment.umdCd}`)
+          const { data: lwdCd } = await baseURL.get(
+            `/api/lwdCd/${apartment.sggCd + apartment.umdCd}`,
+          )
           const address =
             getLwdCdFullName(lwdCd) +
             ' ' +
@@ -761,7 +778,7 @@ async function loadInterestApartments() {
     if (selectedSgg.value) params.gun = selectedSgg.value.slice(2, 5)
     if (selectedUmd.value) params.gu = selectedUmd.value.slice(5)
 
-    const { data } = await axios.get('/api/interestHouse/interestHouses', {
+    const { data } = await baseURL.get('/api/interestHouse/interestHouses', {
       params,
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -991,12 +1008,12 @@ async function toggleFavoriteRegion() {
 
   try {
     if (isStarred.value) {
-      await axios.delete('/api/interestRegion', {
-        params: { lwdCd: selectedUmd.value + '00' },
+      await baseURL.delete('/api/interestRegion', {
+        params: { lwdCd: selectedUmd.value },
       })
       isStarred.value = false
     } else {
-      await axios.post('/api/interestRegion', { lwdCd: selectedUmd.value + '00' })
+      await baseURL.post('/api/interestRegion', { lwdCd: selectedUmd.value })
       isStarred.value = true
     }
   } catch (error) {
@@ -1014,7 +1031,7 @@ async function checkIsAptFavorite(aptSeq) {
   if (!token) return false
 
   try {
-    const { data } = await axios.get('/api/interestHouse/isInterestHouses', {
+    const { data } = await baseURL.get('/api/interestHouse/isInterestHouses', {
       params: { aptSeq },
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -1037,7 +1054,7 @@ async function toggleAptFavorite(apt) {
 
   try {
     if (isFavorite) {
-      await axios.delete('/api/interestHouse', {
+      await baseURL.delete('/api/interestHouse', {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
@@ -1046,7 +1063,7 @@ async function toggleAptFavorite(apt) {
       })
       favoriteApts.value.delete(aptSeq)
     } else {
-      await axios.post(
+      await baseURL.post(
         '/api/interestHouse',
         { aptSeq },
         { headers: { Authorization: `Bearer ${token}` } },
@@ -1153,7 +1170,9 @@ async function onSidoChange() {
 
   if (selectedSido.value) {
     try {
-      const { data: sggData } = await axios.get(`/api/lwdCd/sgg/${selectedSido.value.slice(0, 2)}`)
+      const { data: sggData } = await baseURL.get(
+        `/api/lwdCd/sgg/${selectedSido.value.slice(0, 2)}`,
+      )
       sggList.value = sggData
       selectedSgg.value = ''
       selectedUmd.value = ''
@@ -1175,7 +1194,7 @@ async function onSggChange() {
 
   if (selectedSgg.value) {
     try {
-      const { data: umdData } = await axios.get(`/api/lwdCd/umd/${selectedSgg.value.slice(0, 5)}`)
+      const { data: umdData } = await baseURL.get(`/api/lwdCd/umd/${selectedSgg.value.slice(0, 5)}`)
       umdList.value = umdData
       selectedUmd.value = ''
     } catch (error) {
@@ -1481,19 +1500,88 @@ onUnmounted(() => {
 
 .house-map__apt-info-container {
   border: 1px solid #d1d5db;
-  border-radius: 4px;
-  padding: 5px;
+  border-radius: 8px;
+  padding: 12px;
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .house-map__apt-info-container:hover {
   background-color: #f3f4f6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 아파트 이미지 스타일 */
+.house-map__apt-image {
+  width: 100%;
+  height: 120px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.house-map__apt-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.house-map__apt-image img:hover {
+  transform: scale(1.05);
+}
+
+.house-map__apt-image-placeholder {
+  width: 100%;
+  height: 120px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  background-color: #f3f4f6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  border: 2px dashed #d1d5db;
+}
+
+.house-map__apt-image-placeholder i {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+
+.house-map__apt-image-placeholder span {
+  font-size: 12px;
+}
+
+.house-map__apt-image.error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  border: 2px dashed #d1d5db;
+}
+
+.house-map__apt-image.error::before {
+  content: '🏢';
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+
+.house-map__apt-image.error::after {
+  content: '이미지 없음';
+  font-size: 12px;
 }
 
 .house-map__apt-info-title {
   font-size: 16px;
   font-weight: bold;
-  margin: 0;
+  margin: 0 0 8px 0;
   color: #111827;
 }
 
@@ -1503,7 +1591,7 @@ onUnmounted(() => {
   padding: 0;
   display: flex;
   flex-direction: column;
-  padding-left: 10px;
+  gap: 4px;
   font-size: 14px;
   color: #374151;
 }
@@ -1513,6 +1601,44 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* 아파트 상세 이미지 스타일 */
+.apartment-detail-image {
+  width: 100%;
+  height: 200px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.apartment-detail-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.apartment-detail-image-placeholder {
+  width: 100%;
+  height: 200px;
+  border-radius: 8px;
+  background-color: #f3f4f6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  border: 2px dashed #d1d5db;
+  margin-bottom: 16px;
+}
+
+.apartment-detail-image-placeholder i {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.apartment-detail-image-placeholder span {
+  font-size: 14px;
 }
 
 .apartment-info {
@@ -1620,6 +1746,9 @@ onUnmounted(() => {
 }
 .fa-spinner:before {
   content: '⟳';
+}
+.fa-building:before {
+  content: '🏢';
 }
 .fa-spin {
   animation: fa-spin 2s infinite linear;
