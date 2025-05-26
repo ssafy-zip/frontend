@@ -150,10 +150,10 @@
             v-else-if="isSelectedFavorite && favoriteApartments.length == 0"
             class="empty-state"
           >
-            <p>관심 등록된 아파트가 없습니다. 아파트 검색 후 관심 등록해보세요.</p>
+            <p v-html="'관심 등록된 아파트가 없습니다.<br> 아파트 검색 후 관심 등록해보세요.'"></p>
           </article>
           <article v-else-if="isSelectedSearch && searchApartments.length == 0" class="empty-state">
-            <p>검색 결과가 없습니다. 다른 지역이나 키워드로 검색해보세요.</p>
+            <p v-html="'검색 결과가 없습니다.<br> 다른 지역이나 키워드로 검색해보세요.'"></p>
           </article>
           <article
             v-else
@@ -421,6 +421,7 @@ async function searchApt() {
   } finally {
     isListLoading.value = false
   }
+  await loadFavoriteApartments()
 }
 // 지역으로 검색
 async function searchAptByLwdCd() {
@@ -445,12 +446,12 @@ async function loadFavoriteApartments() {
     const code = selectedUmd.value || selectedSgg.value || selectedSido.value
 
     if (aptNm.value.trim()) params.aptName = aptNm.value.trim()
-    if (code == 2 || code == 5 || code == 8 || code == 10) {
-      if (code >= 2) params.si = code.value.slice(0, 2)
-      if (code >= 5) params.gun = code.value.slice(2, 5)
-      if (code >= 8) params.gu = code.value.slice(5, 8)
+    const codeLength = code.length
+    if (codeLength == 2 || codeLength == 5 || codeLength == 8 || codeLength == 10) {
+      if (codeLength >= 2) params.si = code.slice(0, 2)
+      if (codeLength >= 5) params.gun = code.slice(2, 5)
+      if (codeLength >= 8) params.gu = code.slice(5, 8)
     }
-
     const { data } = await baseURL.get('/api/interestHouse/interestHouses', {
       headers: { Authorization: `Bearer ${token}` },
       params,
@@ -473,6 +474,7 @@ async function loadFavoriteApartments() {
             offset: new window.kakao.maps.Point(15, 40),
           },
         },
+        zIndex: 10,
       },
     )
 
@@ -930,17 +932,25 @@ onMounted(async () => {
     const clustererOptions = {
       map: map, // 클러스터를 표시할 지도 객체
       averageCenter: true, // 클러스터 중심을 평균 위치로 설정
-      minLevel: DEFAULT_DISPLAY_LEVEL + 3, // 클러스터 할 최소 지도 레벨
+      minLevel: DEFAULT_DISPLAY_LEVEL + 1, // 클러스터 할 최소 지도 레벨
     }
     clustererByType.search = new window.kakao.maps.MarkerClusterer(clustererOptions)
-    clustererByType.favorite = new window.kakao.maps.MarkerClusterer(clustererOptions)
+    clustererByType.favorite = null //new window.kakao.maps.MarkerClusterer(clustererOptions)
+
+    window.kakao.maps.event.addListener(map, 'zoom_changed', () => {
+      const level = map.getLevel()
+
+      if (level <= 7) {
+        // marker.setMap(map) // 마커 보이기
+      } else {
+        // marker.setMap(null) // 마커 숨기기
+      }
+    })
   } catch (error) {
     console.error('지도 초기화 실패:', error)
   }
   // 현재 위치 기반 지역 설정
   await setLwdCdFilterToMapCenter()
-
-  // await loadFavoriteApt()
 })
 </script>
 
