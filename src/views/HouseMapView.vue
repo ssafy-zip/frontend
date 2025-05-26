@@ -203,7 +203,9 @@
     </aside>
 
     <!-- 세 번째 사이드바: 아파트 상세 정보 -->
-    <aside :class="['house-map__sidebar', 'detail-sidebar', { active: showRightSidebar }]">
+    <aside
+      :class="['house-map__sidebar', 'house-map__sidebar-right', { active: showRightSidebar }]"
+    >
       <div class="sidebar-header">
         <h2>{{ selectedApt ? selectedApt.aptNm : '아파트 정보' }}</h2>
         <button class="close-btn" @click="closeRightSidebar">
@@ -261,16 +263,20 @@
 
 <script setup>
 import { ref, onMounted, computed, watch, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import baseURL from '@/baseURL'
-// 차트 ref 추가
-const chartRef = ref(null)
 import { useLwdCd } from '@/utils/useLwdCd'
 import { useKakaoMap } from '@/utils/useKakaoMap'
 import { useMarker } from '@/utils/useMaker.js'
 
+const router = useRouter()
+
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
 if (token) baseURL.defaults.headers.common['Authorization'] = `Bearer ${token}`
+
+// 차트 ref 추가
+const chartRef = ref(null)
 
 const {
   updateSidoList,
@@ -299,13 +305,17 @@ const isMapLoaded = ref(false) // 지도
 const isMyLocationLoading = ref(false) // my-location
 const isListLoading = ref(false) // 검색/관심 목록
 
-// 검색어
-const aptNm = ref('')
-
 // 사이드바 관리
 const showLeftSidebar = ref(false) // 좌측: 검색/관심 목록
 const showRightSidebar = ref(false) // 우측: 상세 조회
 const leftTap = ref('') // 좌측 사이드바 탭 상태
+
+// 사이드바 상태
+const isSelectedSearch = computed(() => showLeftSidebar.value && leftTap.value === 'search')
+const isSelectedFavorite = computed(() => showLeftSidebar.value && leftTap.value === 'favorite')
+
+// 검색어
+const aptNm = ref('')
 
 // 아파트 목록 및 선택된 아파트
 const selectedApt = ref(null)
@@ -313,10 +323,6 @@ const selectedApt = ref(null)
 // 관심 아이템 관리
 const isStarred = ref(false) // 관심 지역
 const favoriteApts = ref(new Set()) // 관심 아파트
-
-// 사이드바 상태
-const isSelectedSearch = computed(() => showLeftSidebar.value && leftTap.value === 'search')
-const isSelectedFavorite = computed(() => showLeftSidebar.value && leftTap.value === 'favorite')
 
 watch(
   selectedApt,
@@ -429,6 +435,7 @@ async function loadFavoriteApartments() {
   const token = localStorage.getItem('authToken')
   if (!token) {
     alert('로그인 후 이용 가능합니다.')
+    router.push({ name: 'Login' })
     return
   }
 
@@ -512,7 +519,11 @@ watch(
 )
 // 관심지역 토글
 async function toggleFavoriteRegion() {
-  if (!token) return alert('로그인 해주세요.')
+  if (!token) {
+    alert('로그인 해주세요.')
+    router.push({ name: 'Login' })
+    return
+  }
   if (!selectedUmd.value) return
 
   try {
@@ -829,6 +840,7 @@ async function toggleAptFavorite(apt) {
   const token = localStorage.getItem('authToken')
   if (!token) {
     alert('로그인 후 이용 가능합니다.')
+    router.push({ name: 'Login' })
     return
   }
 
@@ -1019,18 +1031,24 @@ onMounted(async () => {
   color: #0356b3;
 }
 
-/* 사이드바 공통 스타일 */
+/* 사이드바 */
 .house-map__sidebar {
+  display: flex;
+  flex-direction: column;
+
   position: absolute;
-  top: 0;
+  z-index: 999;
+  overflow: hidden;
+
   height: 100%;
-  background: #fff;
-  overflow-y: auto;
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
-  z-index: 900;
   width: 350px;
-  padding: 16px;
   transition: transform 0.3s ease;
+
+  background: #fff;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+
+  padding: 10px;
+  box-sizing: border-box;
 }
 
 .house-map__sidebar-left {
@@ -1042,12 +1060,13 @@ onMounted(async () => {
   transform: translateX(0);
 }
 
-.detail-sidebar {
+.house-map__sidebar-right {
+  overflow-y: auto;
   right: 0;
   transform: translateX(100%);
 }
 
-.detail-sidebar.active {
+.house-map__sidebar-right.active {
   transform: translateX(0);
 }
 
@@ -1188,7 +1207,7 @@ onMounted(async () => {
   flex: 1;
   overflow-y: scroll;
   min-width: 0;
-  padding: 0 10px;
+  box-sizing: border-box;
 }
 
 .house-map__apt-info {
