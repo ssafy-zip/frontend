@@ -15,6 +15,10 @@
           <i class="fa-solid fa-search fa-2x"></i>
           <span>검색</span>
         </li>
+        <li class="house-map__sidebar-nav-item" @click="toggleMarkers">
+          <i class="fa-solid fa-location-dot fa-2x"></i>
+          <span>{{ markersVisible ? '숨기기' : '보이기' }}</span>
+        </li>
         <li class="house-map__sidebar-nav-item">
           <i class="fa-solid fa-heart fa-2x"></i>
           <span>관심</span>
@@ -169,18 +173,19 @@ const {
   initMap,
 } = useKakaoMap()
 
+// JWT 토큰 설정
+const token = localStorage.getItem('authToken')
+if (token) axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
+
 // 지도 관련 변수
 const mapContainer = ref(null)
 let map = null
 let clusterer = null
 const isMapLoaded = ref(false)
-const markers = []
-const aptNm = ref('')
-const apartments = ref([])
-
-// JWT 토큰 설정
-const token = localStorage.getItem('authToken')
-if (token) axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
+const markers = [] // 마커 목록
+let markersVisible = ref(true)
+const aptNm = ref('') // 아파트 검색 키워드
+const apartments = ref([]) // 아파트 목록
 
 // 관심지역 상태
 const isStarred = ref(false)
@@ -260,6 +265,23 @@ function clearMarkers() {
   }
 }
 
+function toggleMarkers() {
+  if (!map) return
+  markersVisible.value = !markersVisible.value
+  // 마커
+  markers.forEach((marker) => {
+    marker.setMap(markersVisible.value ? map : null)
+  })
+  // 클러스터러
+  if (clusterer) {
+    if (markersVisible.value) {
+      clusterer.addMarkers(markers)
+    } else {
+      clusterer.clear()
+    }
+  }
+}
+
 // 아파트 검색
 async function searchApt() {
   try {
@@ -271,8 +293,7 @@ async function searchApt() {
       },
     })
     apartments.value = data
-    // 마커 표식
-    clearMarkers()
+    // 마커 생성
     const markerPromises = apartments.value.map(async (apartment) => {
       try {
         const { data: lwdCd } = await axios.get(`/api/lwdCd/${apartment.sggCd + apartment.umdCd}`)
@@ -284,16 +305,21 @@ async function searchApt() {
 
         const pos = await addressToPosition(address)
         const loc = new window.kakao.maps.LatLng(pos.latitude, pos.longitude)
-        return new window.kakao.maps.Marker({ position: loc, map: map })
+        return new window.kakao.maps.Marker({
+          position: loc,
+          map: markersVisible.value ? map : null,
+        })
       } catch (error) {
         console.error('지역 코드 정보를 가져오는 중 오류 발생:', error)
         return null
       }
     })
+
+    clearMarkers()
     const results = await Promise.all(markerPromises)
     const validMarkers = results.filter((marker) => marker !== null)
     markers.push(...validMarkers)
-    if (clusterer) {
+    if (clusterer && markersVisible.value) {
       clusterer.addMarkers(validMarkers) // 클러스터러에 추가
     }
   } catch (error) {
