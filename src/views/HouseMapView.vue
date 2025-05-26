@@ -1,54 +1,40 @@
 <template>
   <section class="house-map">
-    <!-- 첫 번째 사이드바: 네비게이션 아이콘 -->
-    <nav
-      ref="sidebarNavRef"
-      class="house-map__sidebar-nav"
-      :class="{ dragging: isDragging }"
-      :style="{
-        left: sidebarPosition.x + 'px',
-        top: sidebarPosition.y + 'px',
-        cursor: isDragging ? 'grabbing' : 'grab',
-      }"
-      @mousedown="startDrag"
-    >
+    <!-- 사이드바 네비게이션 -->
+    <nav class="house-map__sidebar-nav">
       <ul class="house-map__sidebar-nav-list">
-        <!--내 위치-->
-        <li class="house-map__sidebar-nav-item" @click="moveToCurrentLocation">
-          <i class="fa-solid fa-crosshairs fa-lg"></i>
-          <span>내 위치</span>
-        </li>
-        <!--검색-->
         <li class="house-map__sidebar-nav-item" @click="toggleSearchSidebar">
-          <i class="fa-solid fa-search fa-lg"></i>
-          <span>검색</span>
+          <i class="fas fa-search fa-2x"></i>
+          <span class="house-map__sidebar-nav-item-label">검색</span>
         </li>
-        <!--검색 마커-->
-        <li
-          class="house-map__sidebar-nav-item"
-          @click="toggleSearchMarkers"
-          :style="{
-            color: markersVisibleByType.search.value ? 'green' : 'red',
-          }"
-        >
-          <i class="fa-solid fa-location-dot fa-lg"></i>
-          <span>검색 마커</span>
-        </li>
-        <!--관심 등록 보기-->
         <li class="house-map__sidebar-nav-item" @click="toggleFavoriteSidebar">
-          <i class="fa-solid fa-heart fa-lg"></i>
-          <span>관심</span>
+          <i class="fas fa-star fa-2x"></i>
+          <span class="house-map__sidebar-nav-item-label">관심</span>
         </li>
-        <!--관심 마커-->
+      </ul>
+    </nav>
+    <!-- 리모컨 -->
+    <nav class="house-map__remote-control">
+      <ul class="house-map__remote-control-list">
+        <li class="house-map__remote-control-item" @click="moveToCurrentLocation">
+          <i class="fas fa-location-crosshairs fa-2x"></i>
+          <span class="house-map__remote-control-item-label">내 위치</span>
+        </li>
         <li
-          class="house-map__sidebar-nav-item"
-          @click="toggleFavoriteMarkers"
-          :style="{
-            color: markersVisibleByType.favorite.value ? 'green' : 'red',
-          }"
+          class="house-map__remote-control-item"
+          :class="{ active: markersVisibleByType.search.value }"
+          @click="toggleSearchMarkers"
         >
-          <i class="fa-solid fa-star fa-lg"></i>
-          <span>관심 마커</span>
+          <i class="fas fa-location-dot fa-2x"></i>
+          <span class="house-map__remote-control-item-label"> 마커 </span>
+        </li>
+        <li
+          class="house-map__remote-control-item"
+          :class="{ active: markersVisibleByType.favorite.value }"
+          @click="toggleFavoriteMarkers"
+        >
+          <i class="fas fa-star fa-2x"></i>
+          <span class="house-map__remote-control-item-label">관심 </span>
         </li>
       </ul>
     </nav>
@@ -58,7 +44,7 @@
       <div class="sidebar-header">
         <h2>{{ isFavoriteTap ? '관심 아파트' : '매물 검색' }}</h2>
         <button class="close-btn" @click="closeLeftSidebar">
-          <i class="fa-solid fa-times"></i>
+          <i class="fas fa-times"></i>
         </button>
       </div>
 
@@ -131,7 +117,7 @@
               <!-- 관심지역 토글 버튼 -->
               <button class="house-map__favorite-button" @click="toggleFavoriteRegion">
                 <i
-                  class="fa-solid fa-star house-map__favorite-button-icon"
+                  class="fas fa-star house-map__favorite-button-icon"
                   :class="{ starred: isStarred }"
                 ></i>
               </button>
@@ -144,7 +130,7 @@
       <section class="house-map__sidebar-thread">
         <div class="house-map__sidebar-thread-container">
           <article v-if="isListLoading" class="loading-indicator">
-            <span> <i class="fa-solid fa-spinner fa-spin fa-2x"></i></span>
+            <span> <i class="fas fa-spinner fa-spin fa-2x"></i></span>
           </article>
           <articel v-else-if="isFavoriteTap && favoriteApartments.length == 0" class="empty-state">
             <p>관심 등록된 아파트가 없습니다. 아파트 검색 후 관심 등록해보세요.</p>
@@ -186,7 +172,7 @@
                       @click.stop="toggleAptFavorite(item)"
                     >
                       <i
-                        class="fa-solid fa-star house-map__favorite-button-icon"
+                        class="fas fa-star house-map__favorite-button-icon"
                         :class="{ starred: isAptFavorite(item.aptSeq) }"
                       ></i>
                     </button>
@@ -204,7 +190,7 @@
       <div class="sidebar-header">
         <h2>{{ selectedApt ? selectedApt.aptNm : '아파트 정보' }}</h2>
         <button class="close-btn" @click="closeRightSidebar">
-          <i class="fa-solid fa-times"></i>
+          <i class="fas fa-times"></i>
         </button>
       </div>
 
@@ -990,66 +976,86 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css');
-
 .house-map {
   position: relative;
   display: flex;
   overflow: hidden;
   flex: 1;
-  height: 100vh;
+  /*height: 100vh;*/
   width: 100%;
   --sidebar-nav-width: 66px;
 }
 
-/* 첫 번째 사이드바: 네비게이션 아이콘 */
+/* 사이드바 네비게이션 */
 .house-map__sidebar-nav {
-  position: absolute;
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  background: white;
+  border: 1px solid #d9d9d9;
   z-index: 1000;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   user-select: none;
-  transition: box-shadow 0.2s ease;
-}
-
-.house-map__sidebar-nav:hover {
-  cursor: grab;
-}
-
-.house-map__sidebar-nav.dragging {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  cursor: grabbing !important;
+  width: var(--sidebar-nav-width);
 }
 
 .house-map__sidebar-nav-list {
   list-style: none;
   margin: 0;
-  padding: 8px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
+.house-map__remote-control-item,
 .house-map__sidebar-nav-item {
   display: flex;
   flex-direction: column;
   align-items: center;
+  color: #3c3c3c;
   padding: 8px;
   cursor: pointer;
-  border-radius: 8px;
   transition: background-color 0.2s;
 }
-
+.house-map__remote-control-item:hover,
 .house-map__sidebar-nav-item:hover {
   background-color: #f0f9ff;
+  color: #0475f4;
+}
+.house-map__remote-control-item:hover {
+  background-color: inherit;
+}
+.house-map__sidebar-nav-item.active {
+  background-color: #0475f4;
+  color: #ffffff;
 }
 
-.house-map__sidebar-nav-item span {
-  display: block;
+.house-map__remote-control-item,
+.house-map__sidebar-nav-item-label {
   font-size: 12px;
+  text-align: center;
   margin-top: 4px;
+}
+
+/* 리모컨 */
+.house-map__remote-control {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  gap: 10px;
+  background-color: rgba(255, 255, 255, 0.9);
+  padding: 8px 12px;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+}
+
+.house-map__remote-control-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+.house-map__remote-control-item.active {
+  color: #0475f4;
 }
 
 /* 사이드바 공통 스타일 */
@@ -1343,7 +1349,7 @@ onUnmounted(() => {
 }
 
 /* FontAwesome 아이콘 대체 */
-.fa-solid:before,
+.fas:before,
 .fas:before {
   font-family: 'Font Awesome 6 Free';
   font-weight: 900;
