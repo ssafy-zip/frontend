@@ -170,21 +170,9 @@ const {
   getLwdCdFullName,
 } = useLwdCd()
 
-const {
-  DEFAULT_DISPLAY_LEVEL,
-  getCurrentDevicePosition,
-  coordToRegionCode,
-  addressToPosition,
-  initMap,
-} = useKakaoMap()
-const {
-  markersByType,
-  markersVisibleByType,
-  clustererByType,
-  clearMarkers,
-  toggleMarkers,
-  createMarkers,
-} = useMarker()
+const { DEFAULT_DISPLAY_LEVEL, getCurrentDevicePosition, coordToRegionCode, initMap } =
+  useKakaoMap()
+const { markersVisibleByType, clustererByType, toggleMarkers, createMarkers } = useMarker()
 
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
@@ -193,10 +181,7 @@ if (token) axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
 // 지도 관련 변수
 const mapContainer = ref(null)
 let map = null
-let clusterer = null
 const isMapLoaded = ref(false)
-const markers = [] // 마커 목록
-let markersVisible = ref(true)
 const aptNm = ref('') // 아파트 검색 키워드
 const searchApartments = ref([]) // 아파트 목록
 const favoriteApartments = ref([]) // 아파트 목록
