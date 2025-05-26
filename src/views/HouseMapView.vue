@@ -257,7 +257,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import axios from 'axios'
 // 차트 ref 추가
 const chartRef = ref(null)
@@ -319,6 +319,15 @@ const dragOffset = ref({ x: 0, y: 0 })
 const sidebarPosition = ref({ x: 16, y: 16 })
 const sidebarNavRef = ref(null)
 
+watch(
+  selectedApt,
+  () => {
+    nextTick(() => {
+      createPriceChart()
+    })
+  },
+  { deep: true },
+)
 // 선택된 읍/면/동 변경 시 관심 지역 여부 조회
 watch(
   selectedUmd,
@@ -408,8 +417,6 @@ async function searchApt() {
     // 아파트 검색
     const { data } = await axios.get('/api/apartments/apt', {
       params: {
-        aptNm: aptNm.value,
-        code: selectedUmd.value || selectedSgg.value || selectedSido.value,
         aptNm: aptNm.value.trim(),
         code: selectedUmd.value || selectedSgg.value || selectedSido.value,
       },
@@ -505,6 +512,75 @@ async function loadFavoriteApartments() {
   } finally {
     isListLoading.value = false
   }
+}
+
+// 툴팁 표시 함수
+function showTooltip(event, deal) {
+  // 기존 툴팁 제거
+  hideTooltip()
+
+  const tooltip = document.createElement('div')
+  tooltip.id = 'chart-tooltip'
+  tooltip.style.cssText = `
+    position: fixed;
+    background: rgba(0, 0, 0, 0.9);
+    color: white;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    z-index: 10000;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    max-width: 200px;
+  `
+
+  const pricePerPyeong = Math.round(deal.pricePerPyeong / 10000)
+  const totalPrice = formatPrice(deal.dealAmount)
+
+  tooltip.innerHTML = `
+    <div style="font-weight: bold; margin-bottom: 8px; color: #60a5fa;">
+      ${deal.date.toLocaleDateString('ko-KR')}
+    </div>
+    <div style="margin-bottom: 4px;">
+      <strong>거래가격:</strong> ${totalPrice}만원
+    </div>
+    <div style="margin-bottom: 4px;">
+      <strong>평당가격:</strong> ${pricePerPyeong}만원/평
+    </div>
+    <div style="margin-bottom: 4px;">
+      <strong>전용면적:</strong> ${deal.excluUseAr}㎡ (${Math.round(deal.excluUseAr * 0.3025)}평)
+    </div>
+    <div>
+      <strong>층수:</strong> ${deal.floor}층
+    </div>
+  `
+
+  document.body.appendChild(tooltip)
+
+  // 툴팁 위치 조정
+  const rect = tooltip.getBoundingClientRect()
+  const x = event.clientX + 10
+  const y = event.clientY - rect.height - 10
+
+  tooltip.style.left = Math.min(x, window.innerWidth - rect.width - 10) + 'px'
+  tooltip.style.top = Math.max(y, 10) + 'px'
+}
+
+// 툴팁 숨기기 함수
+function hideTooltip() {
+  const tooltip = document.getElementById('chart-tooltip')
+  if (tooltip) {
+    tooltip.remove()
+  }
+}
+
+// 거래 날짜를 Date 객체로 변환
+function parseDate(deal) {
+  if (!deal.dealYmd) return null
+  const year = deal.dealYmd.substring(0, 4)
+  const month = deal.dealYmd.substring(4, 6)
+  const day = deal.dealDay ? String(deal.dealDay).padStart(2, '0') : '01'
+  return new Date(`${year}-${month}-${day}`)
 }
 
 // 가격 추이 차트 생성
