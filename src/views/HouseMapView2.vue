@@ -15,13 +15,17 @@
           <i class="fa-solid fa-search fa-2x"></i>
           <span>검색</span>
         </li>
-        <li class="house-map__sidebar-nav-item" @click="toggleMarkers">
+        <li class="house-map__sidebar-nav-item" @click="toggleSearchMarkers">
           <i class="fa-solid fa-location-dot fa-2x"></i>
-          <span>{{ markersVisible ? '숨기기' : '보이기' }}</span>
+          <span>{{ markersVisibleByType.search.value ? '숨기기' : '보이기' }}</span>
         </li>
         <li class="house-map__sidebar-nav-item">
           <i class="fa-solid fa-heart fa-2x"></i>
           <span>관심</span>
+        </li>
+        <li class="house-map__sidebar-nav-item" @click="toggleFavoriteMarkers">
+          <i class="fa-solid fa-star fa-2x"></i>
+          <span>{{ markersVisibleByType.favorite.value ? '숨기기' : '보이기' }}</span>
         </li>
         <li class="house-map__sidebar-nav-item">
           <i class="fa-solid fa-robot fa-2x"></i>
@@ -152,6 +156,7 @@ import { ref, watch, onMounted } from 'vue'
 import axios from 'axios'
 import { useLwdCd } from '@/utils/lwdCdUtil'
 import { useKakaoMap } from '@/utils/kakaoMapUtil.js'
+import { useMarker } from '@/utils/userMaker.js'
 
 const {
   updateSidoList,
@@ -172,6 +177,14 @@ const {
   addressToPosition,
   initMap,
 } = useKakaoMap()
+const {
+  markersByType,
+  markersVisibleByType,
+  clustererByType,
+  clearMarkers,
+  toggleMarkers,
+  createMarkers,
+} = useMarker()
 
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
@@ -185,7 +198,8 @@ const isMapLoaded = ref(false)
 const markers = [] // 마커 목록
 let markersVisible = ref(true)
 const aptNm = ref('') // 아파트 검색 키워드
-const apartments = ref([]) // 아파트 목록
+const searchApartments = ref([]) // 아파트 목록
+const favoriteApartments = ref([]) // 아파트 목록
 
 // 관심지역 상태
 const isStarred = ref(false)
@@ -257,30 +271,8 @@ async function moveToCurrentLocation() {
 }
 
 // 마커 제어
-function clearMarkers() {
-  markers.forEach((marker) => marker.setMap(null))
-  markers.length = 0 // 배열 비우기
-  if (clusterer) {
-    clusterer.clear() // 클러스터러 비우기
-  }
-}
-
-function toggleMarkers() {
-  if (!map) return
-  markersVisible.value = !markersVisible.value
-  // 마커
-  markers.forEach((marker) => {
-    marker.setMap(markersVisible.value ? map : null)
-  })
-  // 클러스터러
-  if (clusterer) {
-    if (markersVisible.value) {
-      clusterer.addMarkers(markers)
-    } else {
-      clusterer.clear()
-    }
-  }
-}
+const toggleSearchMarkers = () => toggleMarkers('search', map)
+const toggleFavoriteMarkers = () => toggleMarkers('favorite', map)
 
 // 아파트 검색
 async function searchApt() {
@@ -292,38 +284,43 @@ async function searchApt() {
         code: selectedUmd.value || selectedSgg.value || selectedSido.value,
       },
     })
-    apartments.value = data
+    searchApartments.value = data
     // 마커 생성
-    const markerPromises = apartments.value.map(async (apartment) => {
-      try {
-        const { data: lwdCd } = await axios.get(`/api/lwdCd/${apartment.sggCd + apartment.umdCd}`)
-        const address =
-          getLwdCdFullName(lwdCd) +
-          ' ' +
-          Number(apartment.bonbun) +
-          (Number(apartment.bubun) ? '-' + Number(apartment.bubun) : '')
-
-        const pos = await addressToPosition(address)
-        const loc = new window.kakao.maps.LatLng(pos.latitude, pos.longitude)
-        return new window.kakao.maps.Marker({
-          position: loc,
-          map: markersVisible.value ? map : null,
-        })
-      } catch (error) {
-        console.error('지역 코드 정보를 가져오는 중 오류 발생:', error)
-        return null
-      }
+    await createMarkers('search', searchApartments, map, async (apt) => {
+      const { data: lwdCd } = await axios.get(`/api/lwdCd/${apt.sggCd + apt.umdCd}`)
+      return getLwdCdFullName(lwdCd) + ' ' + apt.bonbun + (apt.bubun ? '-' + apt.bubun : '')
     })
-
-    clearMarkers()
-    const results = await Promise.all(markerPromises)
-    const validMarkers = results.filter((marker) => marker !== null)
-    markers.push(...validMarkers)
-    if (clusterer && markersVisible.value) {
-      clusterer.addMarkers(validMarkers) // 클러스터러에 추가
-    }
   } catch (error) {
     console.error('아파트 검색 실패:', error)
+  }
+}
+// 관심 아파트 조회
+async function loadFavoriteApt() {
+  try {
+    // 아파트 검색
+    const { data } = await axios.get('/api/interestHouse/interestHouses')
+    favoriteApartments.value = data
+    // 마커 생성
+    await createMarkers(
+      'favorite',
+      favoriteApartments,
+      map,
+      async (apt) => {
+        const { data: lwdCd } = await axios.get(`/api/lwdCd/${apt.sggCd + apt.umdCd}`)
+        return getLwdCdFullName(lwdCd) + ' ' + apt.bonbun + (apt.bubun ? '-' + apt.bubun : '')
+      },
+      {
+        markerImage: {
+          src: 'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/markerStar.png',
+          size: [30, 40],
+          options: {
+            offset: new window.kakao.maps.Point(15, 40),
+          },
+        },
+      },
+    )
+  } catch (error) {
+    console.error('관심 아파트 조회 실패:', error)
   }
 }
 
@@ -338,15 +335,24 @@ onMounted(async () => {
   try {
     map = await initMap(mapContainer.value)
     if (!map) throw new Error('지도 객체 생성 실패')
+    if (!window.kakao?.maps?.MarkerClusterer) {
+      throw new Error('MarkerClusterer가 아직 로드되지 않았습니다.')
+    }
 
     isMapLoaded.value = true
     // 클러스터 생성
-    clusterer = new window.kakao.maps.MarkerClusterer({
+    clustererByType.search = new window.kakao.maps.MarkerClusterer({
       map: map, // 클러스터를 표시할 지도 객체
       averageCenter: true, // 클러스터 중심을 평균 위치로 설정
       minLevel: 5, // 클러스터 할 최소 지도 레벨
     })
+    clustererByType.favorite = new window.kakao.maps.MarkerClusterer({
+      map: map,
+      averageCenter: true,
+      minLevel: 5,
+    })
     await setLwdCdFilterToMapCenter()
+    await loadFavoriteApt()
   } catch (err) {
     console.error('지도 초기화 실패:', err)
   }
