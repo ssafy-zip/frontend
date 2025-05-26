@@ -3,11 +3,19 @@
     <!-- 사이드바 네비게이션 -->
     <nav class="house-map__sidebar-nav">
       <ul class="house-map__sidebar-nav-list">
-        <li class="house-map__sidebar-nav-item" @click="toggleSearchSidebar">
+        <li
+          class="house-map__sidebar-nav-item"
+          :class="{ active: isSelectedSearch }"
+          @click="toggleSearchSidebar"
+        >
           <i class="fas fa-search fa-2x"></i>
           <span class="house-map__sidebar-nav-item-label">검색</span>
         </li>
-        <li class="house-map__sidebar-nav-item" @click="toggleFavoriteSidebar">
+        <li
+          class="house-map__sidebar-nav-item"
+          :class="{ active: isSelectedFavorite }"
+          @click="toggleFavoriteSidebar"
+        >
           <i class="fas fa-star fa-2x"></i>
           <span class="house-map__sidebar-nav-item-label">관심</span>
         </li>
@@ -39,15 +47,8 @@
       </ul>
     </nav>
 
-    <!-- 두 번째 사이드바: 검색 및 아파트 목록 -->
-    <aside :class="['sidebar', 'search-sidebar', { active: showLeftSidebar }]">
-      <div class="sidebar-header">
-        <h2>{{ isFavoriteTap ? '관심 아파트' : '매물 검색' }}</h2>
-        <button class="close-btn" @click="closeLeftSidebar">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-
+    <!--사이드바-->
+    <aside class="house-map__sidebar house-map__sidebar-left" :class="{ active: showLeftSidebar }">
       <!-- 검색 헤더 -->
       <section class="house-map__search">
         <article class="house-map__sidebar-search-box">
@@ -74,7 +75,7 @@
               @click="setLwdCdFilterToMapCenter"
               :disabled="isMyLocationLoading"
             >
-              <i class="fas fa-crosshairs" :class="{ 'fa-spin': isMyLocationLoading }"></i>
+              <i class="fas fa-location-crosshairs" :class="{ 'fa-spin': isMyLocationLoading }"></i>
             </button>
             <!-- 법정동 필터 -->
             <div class="house-map__search-filter-wrapper">
@@ -132,16 +133,19 @@
           <article v-if="isListLoading" class="loading-indicator">
             <span> <i class="fas fa-spinner fa-spin fa-2x"></i></span>
           </article>
-          <articel v-else-if="isFavoriteTap && favoriteApartments.length == 0" class="empty-state">
+          <articel
+            v-else-if="isSelectedFavorite && favoriteApartments.length == 0"
+            class="empty-state"
+          >
             <p>관심 등록된 아파트가 없습니다. 아파트 검색 후 관심 등록해보세요.</p>
           </articel>
-          <articel v-else-if="!isFavoriteTap && searchApartments.length == 0" class="empty-state">
+          <articel v-else-if="isSelectedSearch && searchApartments.length == 0" class="empty-state">
             <p>검색 결과가 없습니다. 다른 지역이나 키워드로 검색해보세요.</p>
           </articel>
           <article
             v-else
             class="house-map__apt-info"
-            v-for="item in isFavoriteTap ? favoriteApartments : searchApartments"
+            v-for="item in leftTap === 'favorite' ? favoriteApartments : searchApartments"
             :key="item.aptSeq"
           >
             <div class="house-map__apt-info-container" @click="selectApt(item)">
@@ -186,7 +190,7 @@
     </aside>
 
     <!-- 세 번째 사이드바: 아파트 상세 정보 -->
-    <aside :class="['sidebar', 'detail-sidebar', { active: showRightSidebar }]">
+    <aside :class="['house-map__sidebar', 'detail-sidebar', { active: showRightSidebar }]">
       <div class="sidebar-header">
         <h2>{{ selectedApt ? selectedApt.aptNm : '아파트 정보' }}</h2>
         <button class="close-btn" @click="closeRightSidebar">
@@ -243,7 +247,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { ref, onMounted, computed, watch, nextTick } from 'vue'
 import baseURL from '@/baseURL'
 // 차트 ref 추가
 const chartRef = ref(null)
@@ -288,7 +292,7 @@ const aptNm = ref('')
 // 사이드바 관리
 const showLeftSidebar = ref(false) // 좌측: 검색/관심 목록
 const showRightSidebar = ref(false) // 우측: 상세 조회
-const isFavoriteTap = ref(false) // 좌측 사이드바 탭 상태
+const leftTap = ref('') // 좌측 사이드바 탭 상태
 
 // 아파트 목록 및 선택된 아파트
 const selectedApt = ref(null)
@@ -299,11 +303,9 @@ const isStarred = ref(false)
 // 관심 아파트 목록
 const favoriteApts = ref(new Set())
 
-// 드래그 관련 상태
-const isDragging = ref(false)
-const dragOffset = ref({ x: 0, y: 0 })
-const sidebarPosition = ref({ x: 16, y: 16 })
-const sidebarNavRef = ref(null)
+// 사이드바 상태
+const isSelectedSearch = computed(() => showLeftSidebar.value && leftTap.value === 'search')
+const isSelectedFavorite = computed(() => showLeftSidebar.value && leftTap.value === 'favorite')
 
 watch(
   selectedApt,
@@ -336,36 +338,25 @@ watch(
 )
 
 /* 사이드바 제어 */
-// 좌측 사이드바 닫기
-function closeLeftSidebar() {
-  showLeftSidebar.value = false
-}
-
 // 좌측 사이드바 검색 탭 토글
 async function toggleSearchSidebar() {
-  if (!showLeftSidebar.value) {
-    showLeftSidebar.value = true
+  if (showLeftSidebar.value && leftTap.value === 'search') {
+    showLeftSidebar.value = false
+    leftTap.value = ''
   } else {
-    if (isFavoriteTap.value) {
-      isFavoriteTap.value = false
-    } else {
-      showLeftSidebar.value = false // 검색 다이얼로그일 때만 닫음
-      return
-    }
+    showLeftSidebar.value = true
+    leftTap.value = 'search'
   }
   searchApt()
 }
 // 좌측 사이드바 관심 탭 토글
 async function toggleFavoriteSidebar() {
-  if (!showLeftSidebar.value) {
-    showLeftSidebar.value = true
+  if (showLeftSidebar.value && leftTap.value === 'favorite') {
+    showLeftSidebar.value = false
+    leftTap.value = ''
   } else {
-    if (isFavoriteTap.value) {
-      showLeftSidebar.value = false // 관심 다이얼로그일 때만 닫음
-      return
-    } else {
-      isFavoriteTap.value = true
-    }
+    showLeftSidebar.value = true
+    leftTap.value = 'favorite'
   }
   loadFavoriteApartments()
 }
@@ -396,7 +387,7 @@ const toggleFavoriteMarkers = () => toggleMarkers('favorite', map)
 /* 아파트 조회 */
 // 아파트 검색
 async function searchApt() {
-  isFavoriteTap.value = false
+  leftTap.value = 'search'
   isListLoading.value = true
 
   try {
@@ -721,7 +712,7 @@ async function searchByRegion() {
     return
   }
 
-  if (isFavoriteTap.value) {
+  if (leftTap.value === 'favorite') {
     loadFavoriteApartments()
   } else {
     searchApt()
@@ -875,40 +866,6 @@ async function checkFavoriteStatusForApartments(apts) {
   }
 }
 
-// 드래그 관련 함수들
-function startDrag(event) {
-  isDragging.value = true
-  const rect = sidebarNavRef.value.getBoundingClientRect()
-  dragOffset.value = {
-    x: event.clientX - rect.left,
-    y: event.clientY - rect.top,
-  }
-  document.addEventListener('mousemove', onDrag)
-  document.addEventListener('mouseup', stopDrag)
-  event.preventDefault()
-}
-
-function onDrag(event) {
-  if (!isDragging.value) return
-
-  const newX = event.clientX - dragOffset.value.x
-  const newY = event.clientY - dragOffset.value.y
-
-  const maxX = window.innerWidth - 80
-  const maxY = window.innerHeight - 200
-
-  sidebarPosition.value = {
-    x: Math.max(0, Math.min(newX, maxX)),
-    y: Math.max(0, Math.min(newY, maxY)),
-  }
-}
-
-function stopDrag() {
-  isDragging.value = false
-  document.removeEventListener('mousemove', onDrag)
-  document.removeEventListener('mouseup', stopDrag)
-}
-
 // 유틸리티 함수들
 function formatPrice(price) {
   if (!price) return '0'
@@ -966,12 +923,6 @@ onMounted(async () => {
   await setLwdCdFilterToMapCenter()
 
   // await loadFavoriteApt()
-})
-
-// 컴포넌트 언마운트 시 정리
-onUnmounted(() => {
-  document.removeEventListener('mousemove', onDrag)
-  document.removeEventListener('mouseup', stopDrag)
 })
 </script>
 
@@ -1057,9 +1008,12 @@ onUnmounted(() => {
 .house-map__remote-control-item.active {
   color: #0475f4;
 }
+.house-map__remote-control-item.active:hover {
+  color: #0356b3;
+}
 
 /* 사이드바 공통 스타일 */
-.sidebar {
+.house-map__sidebar {
   position: absolute;
   top: 0;
   height: 100%;
@@ -1072,12 +1026,12 @@ onUnmounted(() => {
   transition: transform 0.3s ease;
 }
 
-.search-sidebar {
-  left: 0;
+.house-map__sidebar-left {
+  left: var(--sidebar-nav-width);
   transform: translateX(-100%);
 }
 
-.search-sidebar.active {
+.house-map__sidebar-left.active {
   transform: translateX(0);
 }
 
