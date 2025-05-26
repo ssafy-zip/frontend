@@ -1,7 +1,7 @@
 /* lwdCdUtil.js */
 
 import { ref, watch } from 'vue'
-import axios from 'axios'
+import baseURL from '@/baseURL'
 
 export function useLwdCd() {
   const sidoList = ref([])
@@ -26,7 +26,7 @@ export function useLwdCd() {
     sidoList.value = []
 
     try {
-      const { data } = await axios.get('/api/lwdCd/sido/simple')
+      const { data } = await baseURL.get('/api/lwdCd/sido/simple')
       sidoList.value = data
     } catch (error) {
       console.error('시도 목록 조회 실패:', error)

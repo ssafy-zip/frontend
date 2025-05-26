@@ -145,7 +145,7 @@
 
 <script setup>
 import { ref, watch, onMounted } from 'vue'
-import axios from 'axios'
+import baseURL from '@/baseURL'
 import { useLwdCd } from '@/utils/lwdCdUtil'
 import { useKakaoMap } from '@/utils/kakaoMapUtil.js'
 
@@ -176,7 +176,7 @@ const isMapLoaded = ref(false)
 
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
-if (token) axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
+if (token) baseURL.defaults.headers.common['Authorization'] = `Bearer ${token}`
 
 // 관심지역 상태
 const isStarred = ref(false)
@@ -190,7 +190,7 @@ watch(
       return
     }
     try {
-      const { data } = await axios.get('/api/interestRegion/isInterestRegion', {
+      const { data } = await baseURL.get('/api/interestRegion/isInterestRegion', {
         params: { lwdCd: newCode + '00' },
       })
       const clean = String(data).trim().replace(/^"|"$/g, '')
@@ -208,12 +208,12 @@ async function toggleFavoriteRegion() {
   if (!selectedUmd.value) return
   try {
     if (isStarred.value) {
-      await axios.delete('/api/interestRegion', {
+      await baseURL.delete('/api/interestRegion', {
         params: { lwdCd: selectedUmd.value + '00' },
       })
       isStarred.value = false
     } else {
-      await axios.post('/api/interestRegion', { lwdCd: selectedUmd.value + '00' })
+      await baseURL.post('/api/interestRegion', { lwdCd: selectedUmd.value + '00' })
       isStarred.value = true
     }
   } catch (error) {
@@ -260,7 +260,7 @@ const apartments = ref([])
 async function searchApt() {
   try {
     // 아파트 검색
-    const { data } = await axios.get('/api/apartments/apt', {
+    const { data } = await baseURL.get('/api/apartments/apt', {
       params: {
         aptNm: aptNm.value,
         code: selectedUmd.value || selectedSgg.value || selectedSido.value,
@@ -271,7 +271,7 @@ async function searchApt() {
     clearMarkers()
     const markerPromises = apartments.value.map(async (apartment) => {
       try {
-        const { data: lwdCd } = await axios.get(`/api/lwdCd/${apartment.sggCd + apartment.umdCd}`)
+        const { data: lwdCd } = await baseURL.get(`/api/lwdCd/${apartment.sggCd + apartment.umdCd}`)
         const address =
           getLwdCdFullName(lwdCd) +
           ' ' +
