@@ -172,7 +172,11 @@ const {
 // 지도 관련 변수
 const mapContainer = ref(null)
 let map = null
+let clusterer = null
 const isMapLoaded = ref(false)
+const markers = []
+const aptNm = ref('')
+const apartments = ref([])
 
 // JWT 토큰 설정
 const token = localStorage.getItem('authToken')
@@ -221,7 +225,7 @@ async function toggleFavoriteRegion() {
   }
 }
 
-// 카카오맵 초기화
+// 법정동 필터 제어
 async function setLwdCdFilterToMapCenter() {
   if (!map) return
   const center = map.getCenter()
@@ -233,6 +237,7 @@ async function setLwdCdFilter(latitude, longitude) {
   await selectLocation(region.code)
 }
 
+// 지도 위치 제어
 async function moveToCurrentLocation() {
   try {
     const { latitude, longitude } = await getCurrentDevicePosition()
@@ -247,16 +252,15 @@ async function moveToCurrentLocation() {
 }
 
 // 마커 제어
-const markers = []
-
 function clearMarkers() {
   markers.forEach((marker) => marker.setMap(null))
   markers.length = 0 // 배열 비우기
+  if (clusterer) {
+    clusterer.clear() // 클러스터러 비우기
+  }
 }
 
 // 아파트 검색
-const aptNm = ref('')
-const apartments = ref([])
 async function searchApt() {
   try {
     // 아파트 검색
@@ -287,9 +291,11 @@ async function searchApt() {
       }
     })
     const results = await Promise.all(markerPromises)
-    results.forEach((marker) => {
-      if (marker) markers.push(marker)
-    })
+    const validMarkers = results.filter((marker) => marker !== null)
+    markers.push(...validMarkers)
+    if (clusterer) {
+      clusterer.addMarkers(validMarkers) // 클러스터러에 추가
+    }
   } catch (error) {
     console.error('아파트 검색 실패:', error)
   }
@@ -303,8 +309,21 @@ function toggleSidebar() {
 
 onMounted(async () => {
   await updateSidoList()
-  if ((map = await initMap(mapContainer.value))) isMapLoaded.value = true
-  await setLwdCdFilterToMapCenter()
+  try {
+    map = await initMap(mapContainer.value)
+    if (!map) throw new Error('지도 객체 생성 실패')
+
+    isMapLoaded.value = true
+    // 클러스터 생성
+    clusterer = new window.kakao.maps.MarkerClusterer({
+      map: map, // 클러스터를 표시할 지도 객체
+      averageCenter: true, // 클러스터 중심을 평균 위치로 설정
+      minLevel: 5, // 클러스터 할 최소 지도 레벨
+    })
+    await setLwdCdFilterToMapCenter()
+  } catch (err) {
+    console.error('지도 초기화 실패:', err)
+  }
 })
 </script>
 
