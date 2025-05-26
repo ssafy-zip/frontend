@@ -154,8 +154,8 @@
 <script setup>
 import { ref, watch, onMounted } from 'vue'
 import axios from 'axios'
-import { useLwdCd } from '@/utils/lwdCdUtil'
-import { useKakaoMap } from '@/utils/kakaoMapUtil.js'
+import { useLwdCd } from '@/utils/userLwdCd'
+import { useKakaoMap } from '@/utils/useKakaoMap.js'
 import { useMarker } from '@/utils/userMaker.js'
 
 const {
@@ -320,9 +320,6 @@ onMounted(async () => {
   try {
     map = await initMap(mapContainer.value)
     if (!map) throw new Error('지도 객체 생성 실패')
-    if (!window.kakao?.maps?.MarkerClusterer) {
-      throw new Error('MarkerClusterer가 아직 로드되지 않았습니다.')
-    }
 
     isMapLoaded.value = true
     // 클러스터 생성
