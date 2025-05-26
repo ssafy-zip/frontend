@@ -219,7 +219,7 @@
 
       <div v-if="selectedApt" class="apartment-detail">
         <div class="apartment-info">
-          <p><strong>주소:</strong> {{ selectedApt.jibun || '정보 없음' }}</p>
+          <p><strong>주소:</strong> {{ selectedAptAddress || '정보 없음' }}</p>
           <p><strong>건축년도:</strong> {{ selectedApt.buildYear || '정보 없음' }}년</p>
           <p v-if="selectedApt.deals && selectedApt.deals.length">
             <strong>가격대:</strong> {{ formatPrice(minPrice(selectedApt)) }} -
@@ -323,6 +323,18 @@ const aptNm = ref('')
 
 // 아파트 목록 및 선택된 아파트
 const selectedApt = ref(null)
+const selectedAptAddress = ref('')
+watch(selectedApt, async (cv) => {
+  if (!cv) selectedAptAddress.value = ''
+  const { sggCd, umdCd, bonbun, bubun } = selectedApt.value
+  const { data: lwdCd } = await baseURL.get(`/api/lwdCd/${sggCd + umdCd}`)
+  selectedAptAddress.value =
+    (await getLwdCdFullName(lwdCd)) +
+    ' ' +
+    Number(bonbun) +
+    (Number(bubun) ? '-' + Number(bubun) : '')
+  console.log('selectedAptAddress', selectedAptAddress.value)
+})
 
 // 관심 아이템 관리
 const isStarred = ref(false) // 관심 지역
