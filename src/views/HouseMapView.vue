@@ -494,7 +494,7 @@ async function loadFavoriteApartments() {
       },
     )
 
-    markersByType.search.forEach((marker) => {
+    markersByType.favorite.forEach((marker) => {
       // 마커/아파트에 추가 정보 할당
       const apartment = marker.item
       marker.setTitle(apartment.aptNm)
