@@ -408,7 +408,8 @@ async function searchApt() {
     const { data } = await baseURL.get('/api/apartments/apt', {
       params: {
         aptNm: aptNm.value.trim(),
-        code: selectedUmd.value || selectedSgg.value || selectedSido.value,
+        // code: selectedUmd.value || selectedSgg.value || selectedSido.value || '',
+        code: selectedUmd.value || selectedSgg.value || '',
       },
     })
     searchApartments.value = data
@@ -459,7 +460,8 @@ async function loadFavoriteApartments() {
   isListLoading.value = true
   try {
     const params = {}
-    const code = selectedUmd.value || selectedSgg.value || selectedSido.value
+    // const code = selectedUmd.value || selectedSgg.value || selectedSido.value || ''
+    const code = selectedUmd.value || selectedSgg.value || ''
 
     if (aptNm.value.trim()) params.aptName = aptNm.value.trim()
     const codeLength = code.length
