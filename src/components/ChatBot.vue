@@ -22,18 +22,39 @@
       </div>
     </div>
 
-    <!-- input -->
-    <div class="chat-input">
-      <input
-        v-model="newMessage"
-        @keyup.enter="sendMessage"
-        placeholder="메시지 입력"
-        class="message-input"
-        :disabled="isLoading"
-      />
-      <button @click="sendMessage" class="send-btn" :disabled="isLoading">
-        {{ isLoading ? '답변 중…' : '전송' }}
-      </button>
+    <!-- input & faq -->
+    <div class="chat-bottom">
+      <div class="chat-input">
+        <input
+          v-model="newMessage"
+          @keyup.enter="sendMessage"
+          placeholder="메시지 입력"
+          class="message-input"
+          :disabled="isLoading"
+        />
+        <button @click="sendMessage" class="send-btn" :disabled="isLoading">
+          {{ isLoading ? '답변 중…' : '전송' }}
+        </button>
+      </div>
+      <div class="chat-faq">
+        <button
+          class="faq-bubble"
+          @click="sendFAQ('부동산 매매 계약 시 필요한 준비물은 무엇인가요?')"
+        >
+          매매 준비물
+        </button>
+        <button class="faq-bubble" @click="sendFAQ('매매 시 발생하는 세금은 어떤 게 있나요?')">
+          매매 세금
+        </button>
+        <button
+          class="faq-bubble"
+          @click="
+            sendFAQ('실거래 신고는 누가, 언제까지 해야 하나요? 실거래 신고 방법을 알려주세요.')
+          "
+        >
+          실거래 신고 방법
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -151,6 +172,10 @@ async function sendMessage() {
     isLoading.value = false
   }
 }
+async function sendFAQ(message) {
+  newMessage.value = message
+  sendMessage()
+}
 
 onMounted(loadHistory)
 </script>
@@ -247,11 +272,17 @@ onMounted(loadHistory)
   text-align: right;
 }
 
+.chat-bottom {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-top: 1px solid #eee;
+}
+
 .chat-input {
   display: flex;
   padding: 0.75rem;
-  border-top: 1px solid #eee;
-  flex-shrink: 0;
+  border-bottom: 1px solid #eee;
 }
 .message-input {
   flex: 1;
@@ -272,5 +303,25 @@ onMounted(loadHistory)
 .message-input[disabled] {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.chat-faq {
+  display: flex;
+  gap: 8px;
+  padding: 0.5rem 0.75rem;
+  flex-wrap: wrap;
+  background-color: #f9fafb;
+}
+.faq-bubble {
+  background-color: #e0f2fe;
+  border: none;
+  border-radius: 20px;
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.faq-bubble:hover {
+  background-color: #bae6fd;
 }
 </style>
